@@ -144,7 +144,7 @@ prepInputsNFIPSP <- function(dPath) {
   pspNFILocationRaw <- prepInputs(
     targetFile = "all_gp_site_info.csv",
     archive = "all_gp_climate.zip",
-    url = "https://drive.google.com/file/d/1S-4itShMXtwzGxjKPgsznpdTD2ydE9qn/",
+    url = "https://drive.google.com/file/d/1NQPKvPs_kKyTm4j638zmq9Sl8yh9nXKI/",
     destinationPath = dPath,
     overwrite = TRUE,
     fun = "data.table::fread"
@@ -153,7 +153,7 @@ prepInputsNFIPSP <- function(dPath) {
   pspNFIHeaderRaw <- prepInputs(
     targetFile = "all_gp_ltp_header.csv",
     archive = "all_gp_trees.zip",
-    url = "https://drive.google.com/file/d/1i4y1Tfi-kpa5nHnpMbUDomFJOja5uD2g/",
+    url = "https://drive.google.com/file/d/1KrYCImmJARJTQgTx3t0Qg6YC_oD9Piha/",
     destinationPath = dPath,
     fun = "data.table::fread",
     overwrite = TRUE
@@ -162,7 +162,7 @@ prepInputsNFIPSP <- function(dPath) {
   pspNFITreeRaw <- prepInputs(
     targetFile = "all_gp_ltp_tree.csv",
     archive = "all_gp_trees.zip",
-    url = "https://drive.google.com/file/d/1i4y1Tfi-kpa5nHnpMbUDomFJOja5uD2g/",
+    url = "https://drive.google.com/file/d/1KrYCImmJARJTQgTx3t0Qg6YC_oD9Piha/",
     destinationPath = dPath,
     fun = "data.table::fread",
     overwrite = TRUE
@@ -171,7 +171,7 @@ prepInputsNFIPSP <- function(dPath) {
   pspNFITreeDamage <- prepInputs(
     targetFile = "all_gp_ltp_tree_damage.csv",
     archive = "all_gp_trees.zip",
-    url = "https://drive.google.com/file/d/1i4y1Tfi-kpa5nHnpMbUDomFJOja5uD2g/",
+    url = "https://drive.google.com/file/d/1KrYCImmJARJTQgTx3t0Qg6YC_oD9Piha/",
     destinationPath = dPath,
     fun = "data.table::fread",
     overwrite = TRUE
