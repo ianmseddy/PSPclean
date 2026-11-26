@@ -1,5 +1,7 @@
 # PSPclean (development version)
 
+* New `removeImplausibleTreeGrowth()` (drops trees whose DBH shrinks by more than 3 cm or grows by more than 1.5 cm/year between measurements) and `interpolateTreeGaps()` (linearly interpolates DBH where a tree was missed in an intermediate measurement; adds an `interpolated` column). Both are applied in `getPSP()` before tree status is classified.
+
 * `dataPurification_SKPSP()` now removes every measurement of a tree that died of a cause in `codesToExclude`; it stopped with an error before (#24).
 * `getPSP(PSPdataTypes = "dummy")` now returns `PSPgis` as an `sf` + `data.table`, as real data does; the plain `sf` made `setkey()` fail in Biomass_speciesParameters.
 * `getPSP()` gains `codesToExclude`, damage agent codes to exclude by source (`BC`, `AB`, `SK`, `NFI`) (#24).

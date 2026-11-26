@@ -180,6 +180,10 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
     PSPmeasure <- cleaningData3$Trees
     PSPplot <- PSPplot[OrigPlotID1 %in% cleaningData3$OrigPlotID1s,]
 
+    #tree-level: drop trees with implausible DBH changes, then fill trees missed in an intermediate measurement
+    PSPmeasure <- removeImplausibleTreeGrowth(PSPmeasure)
+    PSPmeasure <- interpolateTreeGaps(PSPmeasure)
+
     #fourth one : Classify Tree Status Based on Measurement History (e.g., Regeneration, Last Measurement, Alive),
     cleaningData4 <- classify_tree_status(Trees = PSPmeasure)
     PSPmeasure <- cleaningData4$Trees
