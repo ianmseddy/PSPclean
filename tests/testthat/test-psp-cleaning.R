@@ -53,7 +53,9 @@ test_that("PSP data is not empty and mandatory columns are complete for all prov
   bc <- prepInputsBCPSP(dPath = dPath)
   bcClean <- dataPurification_BCPSP(
     treeDataRaw = bc$treeDataRaw,
-    plotHeaderDataRaw = bc$plotHeaderDataRaw,
+    siteHeaderRaw = bc$siteHeaderRaw,
+    visitHeaderRaw = bc$visitHeaderRaw,
+    plotHeaderRaw = bc$plotHeaderRaw,
     damageAgentCodes = bc$pspBCdamageAgentCodes
   )
   check_data(bcClean$treeData, mandatoryTreeCols)

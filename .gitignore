@@ -7,3 +7,9 @@ cache/
 inputs/
 modules/
 home/
+data-raw/*.csv
+data-raw/climate_cache/
+data-raw/inputs/
+data-raw/climatena_exe/
+data-raw/climatena_out/
+data-raw/climate_cache_prev/

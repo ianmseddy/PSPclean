@@ -15,7 +15,16 @@
 #'  them (for `"SK"`, a tree that died of one of these causes) is removed. A
 #'  source not named takes the `forGMCS` default (its insect codes if `TRUE`,
 #'  none otherwise).
-#' @return a list of standardized plot and tree data.tables
+#' @param tidyPlots if `FALSE`, skip the tree and plot quality-control steps (implausible DBH changes,
+#'  tree gap filling, tree status), so no plot is dropped by them. Useful to list every plot, e.g. to
+#'  extract climate for plots that later quality-control rules may include or exclude.
+#'  Default `TRUE`.
+#' @param previousBCLocations optional BC plot locations from an earlier run (the `current` table in its
+#'  `BCplotLocations` element, or the path to a csv of it), to find the plots that were added, moved or
+#'  removed since then. See [trackPlotLocations()].
+#' @return a list of standardized plot and tree data.tables. When BC is included, it also has
+#'  `BCplotLocations`: the BC plot locations (`current`) and, if `previousBCLocations` was given,
+#'  the plots whose location changed (`changes`), for which climate must be retrieved again.
 #'
 #' @export
 #' @importFrom data.table as.data.table
@@ -23,7 +32,8 @@
 #' @importFrom reproducible prepInputs
 getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
                    sppEquiv = LandR::sppEquivalencies_CA,
-                   sppEquivCol = "Latin_full", codesToExclude = NULL) {
+                   sppEquivCol = "Latin_full", codesToExclude = NULL, tidyPlots = TRUE,
+                   previousBCLocations = NULL) {
   if (!is.null(codesToExclude)) {
     unknown <- setdiff(names(codesToExclude), c("BC", "AB", "SK", "NFI"))
     if (!is.list(codesToExclude) || is.null(names(codesToExclude)) || length(unknown)) {
@@ -31,6 +41,7 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
            if (length(unknown)) paste0(" (not ", paste(unknown, collapse = ", "), ")"))
     }
   }
+  BCplotLocations <- NULL
   if ("dummy" %in% PSPdataTypes) {
     message("generating randomized PSP data")
 
@@ -74,11 +85,15 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
       BCexclude <- damageCodesToExclude("BC", codesToExclude, forGMCS)
       PSPbc <- prepInputsBCPSP(dPath = destinationPath)
       PSPbc <- dataPurification_BCPSP(treeDataRaw = PSPbc$treeDataRaw,
-                                      plotHeaderDataRaw = PSPbc$plotHeaderDataRaw,
+                                      siteHeaderRaw = PSPbc$siteHeaderRaw,
+                                      visitHeaderRaw = PSPbc$visitHeaderRaw,
+                                      plotHeaderRaw = PSPbc$plotHeaderRaw,
                                       damageAgentCodes = PSPbc$pspBCdamageAgentCodes,
                                       codesToExclude = BCexclude,
                                       sppEquiv = sppEquiv,
-                                      sppEquivCol = sppEquivCol)
+                                      sppEquivCol = sppEquivCol,
+                                      previousLocations = previousBCLocations)
+      BCplotLocations <- list(current = PSPbc$plotLocations, changes = PSPbc$locationChanges)
 
       PSPmeasures[["BC"]] <- PSPbc$treeData
       PSPplots[["BC"]] <- PSPbc$plotHeaderData
@@ -175,19 +190,21 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
     #second one : Identify and resolves all inconsistencies, when a tree number in a Plot is linked to multiple Species Names
     PSPmeasure <- treenum_to_multiplePSP(Trees = PSPmeasure)
 
-    #third one : Process Implausible DBH Changes Across Measurement Years
-    cleaningData3 <- process_dbh_issues(Trees = PSPmeasure)
-    PSPmeasure <- cleaningData3$Trees
-    PSPplot <- PSPplot[OrigPlotID1 %in% cleaningData3$OrigPlotID1s,]
+    if (tidyPlots) {
+      #third one : Process Implausible DBH Changes Across Measurement Years
+      cleaningData3 <- process_dbh_issues(Trees = PSPmeasure)
+      PSPmeasure <- cleaningData3$Trees
+      PSPplot <- PSPplot[OrigPlotID1 %in% cleaningData3$OrigPlotID1s,]
 
-    #tree-level: drop trees with implausible DBH changes, then fill trees missed in an intermediate measurement
-    PSPmeasure <- removeImplausibleTreeGrowth(PSPmeasure)
-    PSPmeasure <- interpolateTreeGaps(PSPmeasure)
+      #tree-level: drop trees with implausible DBH changes, then fill trees missed in an intermediate measurement
+      PSPmeasure <- removeImplausibleTreeGrowth(PSPmeasure)
+      PSPmeasure <- interpolateTreeGaps(PSPmeasure)
 
-    #fourth one : Classify Tree Status Based on Measurement History (e.g., Regeneration, Last Measurement, Alive),
-    cleaningData4 <- classify_tree_status(Trees = PSPmeasure)
-    PSPmeasure <- cleaningData4$Trees
-    PSPplot <- PSPplot[OrigPlotID1 %in%cleaningData4$OrigPlotID1s,]
+      #fourth one : Classify Tree Status Based on Measurement History (e.g., Regeneration, Last Measurement, Alive),
+      cleaningData4 <- classify_tree_status(Trees = PSPmeasure)
+      PSPmeasure <- cleaningData4$Trees
+      PSPplot <- PSPplot[OrigPlotID1 %in%cleaningData4$OrigPlotID1s,]
+    }
 
     #whatever is corrected needs to be called PSPPlot, PSPmeasure still
 
@@ -212,9 +229,13 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
   setDT(PSPmeasure)
   PSPmeasure[is.na(Species), Species := ""] #the convention
 
-  return(list(PSPplot = PSPplot,
+  out <- list(PSPplot = PSPplot,
               PSPmeasure = PSPmeasure,
-              PSPgis = PSPgis))
+              PSPgis = PSPgis)
+  if (!is.null(BCplotLocations)) {
+    out$BCplotLocations <- BCplotLocations
+  }
+  return(out)
 
 }
 

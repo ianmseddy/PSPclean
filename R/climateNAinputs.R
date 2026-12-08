@@ -38,8 +38,8 @@ prepPSP_climateNA <- function(dPath, filename2, PSPplot, PSPgis) {
   hasElevation <- PSPgis[!PSPgis$OrigPlotID1 %in% missingIDs, ]
 
   estimatedElevation <- terra::extract(CanadaDEM, missingElevation)
-  missingElevation$Elevation <- estimatedElevation[2]
-  if (anyNA(missingElevation$estimatedElevation)) {
+  missingElevation$Elevation <- estimatedElevation[[2]]
+  if (anyNA(missingElevation$Elevation)) {
     warning("Extracting elevation from DEM has failed for some plots")
   }
 
@@ -53,7 +53,7 @@ prepPSP_climateNA <- function(dPath, filename2, PSPplot, PSPgis) {
   PSPcoord[, baseSA := NULL]
   PSPcoord <- setcolorder(PSPcoord, neworder = c("OrigPlotID1", "X", "Y", "Elevation"))
   # the columns have to be called "id1", "id2", "lat", "long", "elev"
-  # sampleData <- fread("C:/users/ieddy/Downloads/ClimateNA_v640/inputFiles/input_test.csv")
+
   setnames(
     PSPcoord,
     # c("OrigPlotID1", "X", "Y", "Elevation"),

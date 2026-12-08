@@ -2,24 +2,32 @@
 % Please edit documentation in R/BCPSP.R
 \name{dataPurification_BCPSP}
 \alias{dataPurification_BCPSP}
-\title{#' Standardize and Treat the BC PSP Data}
+\title{Standardize and treat the BC PSP data}
 \usage{
 dataPurification_BCPSP(
   treeDataRaw,
-  plotHeaderDataRaw,
+  siteHeaderRaw,
+  visitHeaderRaw,
+  plotHeaderRaw,
   damageAgentCodes,
   codesToExclude = "IBM",
   excludeAllObs = TRUE,
   sppEquiv = LandR::sppEquivalencies_CA,
-  sppEquivCol = "Latin_full"
+  sppEquivCol = "Latin_full",
+  previousLocations = NULL,
+  locationTolerance = 1
 )
 }
 \arguments{
-\item{treeDataRaw}{A \code{data.frame} or \code{data.table} containing the raw tree measurement data.}
+\item{treeDataRaw}{\code{faib_tree_detail}, the raw tree measurements.}
 
-\item{plotHeaderDataRaw}{A \code{data.frame} or \code{data.table} containing the raw plot header data.}
+\item{siteHeaderRaw}{\code{faib_header}, one row per plot, with its coordinates.}
 
-\item{damageAgentCodes}{A character vector of damage agent codes present in the data.}
+\item{visitHeaderRaw}{\code{faib_sample_byvisit}, one row per plot visit.}
+
+\item{plotHeaderRaw}{\code{faib_plot_header}, one row per plot and subplot of each visit.}
+
+\item{damageAgentCodes}{table of damage agent codes, with columns \verb{Damage Agent Code} and \code{Definition}.}
 
 \item{codesToExclude}{A character vector of damage agent codes to exclude from measurements.}
 
@@ -31,11 +39,24 @@ and the final standardized naming format. Default is \code{LandR::sppEquivalenci
 
 \item{sppEquivCol}{Character string. The column in \code{sppEquiv} that contains the standardized species' names.
 Default is \code{"Latin_full"}.}
+
+\item{previousLocations}{optional plot locations from an earlier run (the \code{plotLocations}
+element of its result, or the path to a csv of it). If supplied, see \code{\link[=trackPlotLocations]{trackPlotLocations()}}.}
+
+\item{locationTolerance}{distance (m) a plot can move before it counts as moved.}
 }
 \value{
-A list containing standardized \code{plotData} and \code{treeData} as \code{data.table}s.
+A list with the standardized \code{plotHeaderData} and \code{treeData} (\code{data.table}s),
+\code{plotLocations} (the longitude and latitude of each plot), and \code{locationChanges}
+(\code{NULL} unless \code{previousLocations} is supplied).
 }
 \description{
-This function cleans and standardizes the British Columbia PSP data, including tree measurements
-and plot header information. Species names can be standardized using a species equivalency table.
+Cleans and standardizes the British Columbia Forest Analysis and Inventory Branch (FAIB)
+permanent sample plot data, as published at
+\url{https://www.for.gov.bc.ca/ftp/HTS/external/!publish/ground_plot_compilations/psp/}.
+Only plots with coordinates, a plot size and a positive stand age are kept, and only live trees
+measured in the main plot (not the small-tree subplots). Each plot is a \code{SITE_IDENTIFIER},
+each visit to a plot is a measurement, and trees of multi-plot sites are pooled
+(\code{PlotSize} is the summed area of the plots).
+Stand age is the projected inventory age adjusted to the measurement year (\code{PROJ_AGE_ADJ}).
 }

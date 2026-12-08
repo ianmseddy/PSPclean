@@ -10,7 +10,9 @@ getPSP(
   forGMCS = FALSE,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full",
-  codesToExclude = NULL
+  codesToExclude = NULL,
+  tidyPlots = TRUE,
+  previousBCLocations = NULL
 )
 }
 \arguments{
@@ -34,9 +36,20 @@ column in sppEquiv that is used internally in the different standardization func
 them (for \code{"SK"}, a tree that died of one of these causes) is removed. A
 source not named takes the \code{forGMCS} default (its insect codes if \code{TRUE},
 none otherwise).}
+
+\item{tidyPlots}{if \code{FALSE}, skip the tree and plot quality-control steps (implausible DBH changes,
+tree gap filling, tree status), so no plot is dropped by them. Useful to list every plot, e.g. to
+extract climate for plots that later quality-control rules may include or exclude.
+Default \code{TRUE}.}
+
+\item{previousBCLocations}{optional BC plot locations from an earlier run (the \code{current} table in its
+\code{BCplotLocations} element, or the path to a csv of it), to find the plots that were added, moved or
+removed since then. See \code{\link[=trackPlotLocations]{trackPlotLocations()}}.}
 }
 \value{
-a list of standardized plot and tree data.tables
+a list of standardized plot and tree data.tables. When BC is included, it also has
+\code{BCplotLocations}: the BC plot locations (\code{current}) and, if \code{previousBCLocations} was given,
+the plots whose location changed (\code{changes}), for which climate must be retrieved again.
 }
 \description{
 return a merged PSP object from a vector of data sources

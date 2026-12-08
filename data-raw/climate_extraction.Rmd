@@ -1,0 +1,159 @@
+---
+title: "Climate data for PSP plot locations (climr)"
+output: html_document
+params:
+  run: false          # TRUE (knit with params = list(run = TRUE)) to actually extract
+  dPath: "data-raw/inputs"
+  PSPdataTypes: !r c("BC", "AB", "SK", "ON", "NB", "QC", "NFI")
+  maxPlots: !r NA     # e.g. 50 for a quick trial
+  chunkSize: 100
+  out: "data-raw/PSP_climate_climr.csv"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(eval = isTRUE(params$run), message = FALSE)
+```
+
+## Purpose
+
+This is a **stand-alone example script**. It is not part of the package: it is excluded from the
+built package (`.Rbuildignore`), is not run by the tests, and `climr` is deliberately not listed
+in `DESCRIPTION`. Install climr first from <https://github.com/bcgov/climr>
+(it is not on CRAN).
+
+It writes one CSV of annual and seasonal climate for every plot and year, so the package itself
+does not need to recompute climate. Seasons: `sp` spring, `sm` summer, `at` autumn, `wt` winter;
+`an` is annual.
+
+Choices made:
+
+* Climate is climr's **observed** yearly series (real weather, 1901 onwards), so it reflects the
+  conditions each plot actually experienced. No modelled or projected climate is used.
+* Two observed datasets are used for every plot: `climatena` and `mswx.blend`.
+  `climatena` has gaps (for example eastern New Brunswick, Gaspe and the BC outer coast; known
+  climr issue), `mswx.blend` does not.
+  Where both have a value, the **mean of the two** is kept; where only one has a value, that one is kept.
+* The `SOURCE` column records what each row is based on: `climatena`, `mswx.blend` or `mean`.
+* Climate is extracted for **all** plots with coordinates, before the quality-control steps
+  that may drop plots (`getPSP(tidyPlots = FALSE)`), so it stays valid if those rules change.
+* Each plot gets every year from its first to its last measurement.
+* Plots are **not moved**. Plots (or years) with no valid climate in either dataset stay `NA`.
+* Plots with missing elevation get it from a digital elevation model (DEM).
+
+## Plot locations
+
+```{r plots}
+library(data.table)
+library(PSPclean)
+dir.create(params$dPath, showWarnings = FALSE, recursive = TRUE)
+
+# tidyPlots = FALSE keeps every plot, including those quality-control rules may exclude now or later
+PSP <- getPSP(PSPdataTypes = params$PSPdataTypes, destinationPath = params$dPath,
+              tidyPlots = FALSE)
+
+# reuse the legacy helper: writes id1/lat/long/elev, with DEM elevation where missing
+tmp <- tempfile(fileext = ".csv")
+prepPSP_climateNA(dPath = params$dPath, filename2 = tmp,
+                  PSPplot = PSP$PSPplot, PSPgis = PSP$PSPgis)
+locs <- fread(tmp)
+locs[, id2 := NULL]
+setnames(locs, c("id1", "long", "elev"), c("OrigPlotID1", "lon", "el"))
+if (!is.na(params$maxPlots)) locs <- locs[seq_len(params$maxPlots)]
+
+# each plot's first and last measurement year
+span <- PSP$PSPmeasure[, .(y1 = min(MeasureYear, na.rm = TRUE), y2 = max(MeasureYear, na.rm = TRUE)),
+                       by = OrigPlotID1]
+locs <- span[locs, on = "OrigPlotID1"][!is.na(y1)]
+locs[, y1 := pmax(y1, 1901L)] # climr's observed series starts in 1901
+locs <- unique(locs, by = "OrigPlotID1")[order(y1)] # similar spans share chunks
+message(nrow(locs), " plots, years ", min(locs$y1), "-", max(locs$y2))
+```
+
+## Extract climate
+
+Plots are processed in chunks and each chunk is saved, so an interrupted run resumes where it
+stopped. Delete `data-raw/climate_cache` to start afresh.
+
+```{r climate}
+library(climr)
+cacheRoot <- file.path("data-raw", "climate_cache")
+datasets <- c("climatena", "mswx.blend")
+
+vars <- grep("_(an|sp|sm|at|wt)$", list_vars(), value = TRUE)
+
+# one point climr cannot find makes the whole call fail, so split and retry the failing halves;
+# a plot that still fails alone is dropped (it ends up with no rows, i.e. NA)
+safeDownscale <- function(xyz, years, dataset) {
+  res <- tryCatch(
+    suppressWarnings(downscale(xyz, vars = vars, obs_years = years,
+                               obs_ts_dataset = dataset, return_refperiod = FALSE)),
+    error = function(e) NULL
+  )
+  if (!is.null(res) || nrow(xyz) == 1) return(res)
+  half <- nrow(xyz) %/% 2
+  rbind(safeDownscale(xyz[seq_len(half)], years, dataset),
+        safeDownscale(xyz[-seq_len(half)], years, dataset), fill = TRUE)
+}
+
+locs[, idNum := .I] # climr needs numeric ids
+chunks <- split(locs$idNum, ceiling(locs$idNum / params$chunkSize))
+
+getDataset <- function(dataset) {
+  cacheDir <- file.path(cacheRoot, dataset)
+  dir.create(cacheDir, showWarnings = FALSE, recursive = TRUE)
+  for (i in seq_along(chunks)) {
+    f <- file.path(cacheDir, sprintf("chunk_%03d.rds", i))
+    if (file.exists(f)) next
+    ch <- locs[idNum %in% chunks[[i]]]
+    yrs <- seq(ch[, min(y1)], min(ch[, max(y2)], 2024))
+    res <- safeDownscale(ch[, .(lon, lat, elev = el, id = idNum)], yrs, dataset)
+    if (!is.null(res)) {
+      res <- res[PERIOD %in% as.character(yrs)] # drops the reference-period rows
+      res[, Year := as.integer(PERIOD)]
+      res <- res[ch[, .(idNum, y1, y2)], on = c(id = "idNum"), nomatch = NULL][Year >= y1 & Year <= y2]
+      res[, c("PERIOD", "y1", "y2", "DATASET") := NULL]
+    }
+    saveRDS(res, f)
+    message(dataset, ": chunk ", i, "/", length(chunks), " done")
+  }
+  out <- rbindlist(lapply(list.files(cacheDir, "^chunk_.*rds$", full.names = TRUE), readRDS),
+                   fill = TRUE)
+  if ("V1" %in% names(out)) out[, V1 := NULL] # empty column left by retrying failed points
+  out
+}
+
+cn <- getDataset("climatena")
+ms <- getDataset("mswx.blend")
+
+# mean where both datasets have a value, otherwise whichever has it
+vv <- intersect(setdiff(names(cn), c("id", "Year")), setdiff(names(ms), c("id", "Year")))
+both <- merge(cn, ms, by = c("id", "Year"), all = TRUE, suffixes = c(".c", ".m"))
+hasC <- both[, rowSums(!is.na(.SD)) > 0, .SDcols = paste0(vv, ".c")]
+hasM <- both[, rowSums(!is.na(.SD)) > 0, .SDcols = paste0(vv, ".m")]
+climate <- both[, .(id, Year)]
+for (v in vv) {
+  climate[, (v) := rowMeans(cbind(both[[paste0(v, ".c")]], both[[paste0(v, ".m")]]), na.rm = TRUE)]
+  set(climate, which(is.nan(climate[[v]])), v, NA_real_)
+}
+climate[, SOURCE := fcase(hasC & hasM, "mean", hasC, "climatena", hasM, "mswx.blend",
+                          default = NA_character_)]
+climate[, OrigPlotID1 := locs$OrigPlotID1[match(id, locs$idNum)]]
+climate[, id := NULL]
+setcolorder(climate, c("OrigPlotID1", "Year", "SOURCE"))
+fwrite(climate, params$out)
+```
+
+## Check for missing climate
+
+Plots outside both datasets' coverage (for example points in the ocean) stay `NA`.
+Plots climr could not find at all have no rows in the CSV.
+
+```{r check}
+valid <- climate[, .(ok = any(!is.na(Tave_an))), by = OrigPlotID1]
+cat(nrow(locs), "plots;", sum(valid$ok), "have climate;",
+    nrow(locs) - sum(valid$ok), "have none (NA or missing)\n")
+print(table(climate$SOURCE, useNA = "ifany"))
+print(table(sub("PSP.*|_.*", "", locs$OrigPlotID1[!locs$OrigPlotID1 %in% valid$OrigPlotID1[valid$ok]])))
+```
+
+Drafted with assistance from GitHub Copilot CLI (Claude).

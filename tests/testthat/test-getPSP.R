@@ -57,3 +57,17 @@ test_that("getPSP() rejects codesToExclude it cannot use, before downloading", {
     getPSP("BC", tempdir(), codesToExclude = list("IBM"))
   })
 })
+
+test_that("trackPlotLocations() reports new, moved and removed plots", {
+  old <- data.table::data.table(OrigPlotID1 = c("a", "b", "c"), Longitude = c(-120, -121, -122),
+                                Latitude = c(50, 51, 52))
+  new <- data.table::copy(old)[OrigPlotID1 != "c"]
+  new[OrigPlotID1 == "a", Longitude := -120.001] ## about 70 m
+  new[OrigPlotID1 == "b", Latitude := 51 + 1e-8] ## within tolerance
+  new <- rbind(new, data.table::data.table(OrigPlotID1 = "d", Longitude = -123, Latitude = 53))
+
+  changes <- suppressMessages(trackPlotLocations(new, old))
+  expect_setequal(paste(changes$OrigPlotID1, changes$status), c("a moved", "c removed", "d new"))
+  expect_equal(changes[OrigPlotID1 == "a", distance_m], 71, tolerance = 0.05)
+  expect_equal(nrow(suppressMessages(trackPlotLocations(old, old))), 0)
+})

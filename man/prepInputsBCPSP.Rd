@@ -10,8 +10,9 @@ prepInputsBCPSP(dPath)
 \item{dPath}{passed to \code{destinationPath} in \code{prepInputs()}}
 }
 \value{
-a list of BC PSP objects
+a list of raw BC PSP objects, to pass to \code{\link[=dataPurification_BCPSP]{dataPurification_BCPSP()}}
 }
 \description{
-Source the BC PSP data
+Downloads the FAIB permanent sample plot compilation from the BC government FTP site.
+The tree table is large (about 740 MB) and takes a while to download the first time.
 }
