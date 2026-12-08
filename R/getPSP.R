@@ -19,12 +19,7 @@
 #'  tree gap filling, tree status), so no plot is dropped by them. Useful to list every plot, e.g. to
 #'  extract climate for plots that later quality-control rules may include or exclude.
 #'  Default `TRUE`.
-#' @param previousBCLocations optional BC plot locations from an earlier run (the `current` table in its
-#'  `BCplotLocations` element, or the path to a csv of it), to find the plots that were added, moved or
-#'  removed since then. See [trackPlotLocations()].
-#' @return a list of standardized plot and tree data.tables. When BC is included, it also has
-#'  `BCplotLocations`: the BC plot locations (`current`) and, if `previousBCLocations` was given,
-#'  the plots whose location changed (`changes`), for which climate must be retrieved again.
+#' @return a list of standardized plot and tree data.tables
 #'
 #' @export
 #' @importFrom data.table as.data.table
@@ -32,8 +27,7 @@
 #' @importFrom reproducible prepInputs
 getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
                    sppEquiv = LandR::sppEquivalencies_CA,
-                   sppEquivCol = "Latin_full", codesToExclude = NULL, tidyPlots = TRUE,
-                   previousBCLocations = NULL) {
+                   sppEquivCol = "Latin_full", codesToExclude = NULL, tidyPlots = TRUE) {
   if (!is.null(codesToExclude)) {
     unknown <- setdiff(names(codesToExclude), c("BC", "AB", "SK", "NFI"))
     if (!is.list(codesToExclude) || is.null(names(codesToExclude)) || length(unknown)) {
@@ -41,7 +35,6 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
            if (length(unknown)) paste0(" (not ", paste(unknown, collapse = ", "), ")"))
     }
   }
-  BCplotLocations <- NULL
   if ("dummy" %in% PSPdataTypes) {
     message("generating randomized PSP data")
 
@@ -91,9 +84,7 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
                                       damageAgentCodes = PSPbc$pspBCdamageAgentCodes,
                                       codesToExclude = BCexclude,
                                       sppEquiv = sppEquiv,
-                                      sppEquivCol = sppEquivCol,
-                                      previousLocations = previousBCLocations)
-      BCplotLocations <- list(current = PSPbc$plotLocations, changes = PSPbc$locationChanges)
+                                      sppEquivCol = sppEquivCol)
 
       PSPmeasures[["BC"]] <- PSPbc$treeData
       PSPplots[["BC"]] <- PSPbc$plotHeaderData
@@ -229,13 +220,9 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
   setDT(PSPmeasure)
   PSPmeasure[is.na(Species), Species := ""] #the convention
 
-  out <- list(PSPplot = PSPplot,
+  return(list(PSPplot = PSPplot,
               PSPmeasure = PSPmeasure,
-              PSPgis = PSPgis)
-  if (!is.null(BCplotLocations)) {
-    out$BCplotLocations <- BCplotLocations
-  }
-  return(out)
+              PSPgis = PSPgis))
 
 }
 

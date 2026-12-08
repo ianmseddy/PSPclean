@@ -30,21 +30,15 @@ globalVariables(c(
 #'                 and the final standardized naming format. Default is `LandR::sppEquivalencies_CA`.
 #' @param sppEquivCol Character string. The column in `sppEquiv` that contains the standardized species' names.
 #'                    Default is `"Latin_full"`.
-#' @param previousLocations optional plot locations from an earlier run (the `plotLocations`
-#'  element of its result, or the path to a csv of it). If supplied, see [trackPlotLocations()].
-#' @param locationTolerance distance (m) a plot can move before it counts as moved.
 #'
-#' @return A list with the standardized `plotHeaderData` and `treeData` (`data.table`s),
-#'  `plotLocations` (the longitude and latitude of each plot), and `locationChanges`
-#'  (`NULL` unless `previousLocations` is supplied).
+#' @return A list containing standardized `plotHeaderData` and `treeData` as `data.table`s.
 #'
 #' @export
 #' @importFrom data.table setnames setkey copy
 dataPurification_BCPSP <- function(treeDataRaw, siteHeaderRaw, visitHeaderRaw, plotHeaderRaw,
                                    damageAgentCodes, codesToExclude = "IBM", excludeAllObs = TRUE,
                                    sppEquiv = LandR::sppEquivalencies_CA,
-                                   sppEquivCol = "Latin_full",
-                                   previousLocations = NULL, locationTolerance = 1) {
+                                   sppEquivCol = "Latin_full") {
   treeData <- copy(treeDataRaw)
   siteHeader <- copy(siteHeaderRaw)
   visitHeader <- copy(visitHeaderRaw)
@@ -53,7 +47,6 @@ dataPurification_BCPSP <- function(treeDataRaw, siteHeaderRaw, visitHeaderRaw, p
   # plots need coordinates
   siteHeader <- siteHeader[!is.na(Longitude) & !is.na(Latitude),
                            .(SITE_IDENTIFIER, Longitude, Latitude)]
-  plotLocations <- siteHeader[, .(OrigPlotID1 = paste0("BCPSP", SITE_IDENTIFIER), Longitude, Latitude)]
 
   # plots need a stand age. The age is projected to each measurement year,
   # so the offset from the measurement year is constant within a plot
@@ -131,59 +124,10 @@ dataPurification_BCPSP <- function(treeDataRaw, siteHeaderRaw, visitHeaderRaw, p
   headerData[, source := "BC"]
   treeData[, source := "BC"]
 
-  plotLocations <- plotLocations[OrigPlotID1 %in% headerData$OrigPlotID1]
-  locationChanges <- if (is.null(previousLocations)) {
-    NULL
-  } else {
-    trackPlotLocations(plotLocations, previousLocations, tolerance = locationTolerance)
-  }
-
   return(list(
     "plotHeaderData" = headerData,
-    "treeData" = treeData,
-    "plotLocations" = plotLocations,
-    "locationChanges" = locationChanges
+    "treeData" = treeData
   ))
-}
-
-#' Track changes in plot locations between two runs
-#'
-#' Climate data are retrieved for each plot location, so plots that were added or moved
-#' (for example, when the source publishes corrected coordinates) need their climate retrieved again.
-#' This compares the plot locations to those of an earlier run.
-#'
-#' @param current a `data.table` with columns `OrigPlotID1`, `Longitude` and `Latitude`.
-#' @param previous the same kind of table from an earlier run, or the path to a csv of it.
-#' @param tolerance distance (m) a plot can move before it counts as moved. Default 1.
-#'
-#' @return a `data.table` with one row per plot that changed: `OrigPlotID1`, `status`
-#'  (`"new"`, `"moved"` or `"removed"`) and, for moved plots, `distance_m`. It has no rows if nothing changed.
-#'
-#' @export
-#' @importFrom data.table fread as.data.table
-trackPlotLocations <- function(current, previous, tolerance = 1) {
-  if (is.character(previous)) {
-    previous <- fread(previous)
-  }
-  current <- as.data.table(current)[, .(OrigPlotID1, Longitude, Latitude)]
-  previous <- as.data.table(previous)[, .(OrigPlotID1, Longitude, Latitude)]
-
-  both <- merge(current, previous, by = "OrigPlotID1", suffixes = c("", ".old"))
-  # haversine distance, with a mean earth radius of 6371008.8 m
-  rad <- pi / 180
-  a <- sin((both$Latitude - both$Latitude.old) * rad / 2)^2 +
-    cos(both$Latitude * rad) * cos(both$Latitude.old * rad) *
-    sin((both$Longitude - both$Longitude.old) * rad / 2)^2
-  both[, distance_m := 2 * 6371008.8 * asin(pmin(1, sqrt(a)))]
-
-  changes <- rbind(
-    both[distance_m > tolerance, .(OrigPlotID1, status = "moved", distance_m)],
-    current[!OrigPlotID1 %in% previous$OrigPlotID1, .(OrigPlotID1, status = "new", distance_m = NA_real_)],
-    previous[!OrigPlotID1 %in% current$OrigPlotID1, .(OrigPlotID1, status = "removed", distance_m = NA_real_)]
-  )
-  message(sum(changes$status == "moved"), " plots moved, ", sum(changes$status == "new"), " are new and ",
-          sum(changes$status == "removed"), " were removed; climate needs to be retrieved again for the moved and new plots.")
-  return(changes)
 }
 
 #' Source the BC PSP data

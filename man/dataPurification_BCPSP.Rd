@@ -13,9 +13,7 @@ dataPurification_BCPSP(
   codesToExclude = "IBM",
   excludeAllObs = TRUE,
   sppEquiv = LandR::sppEquivalencies_CA,
-  sppEquivCol = "Latin_full",
-  previousLocations = NULL,
-  locationTolerance = 1
+  sppEquivCol = "Latin_full"
 )
 }
 \arguments{
@@ -39,16 +37,9 @@ and the final standardized naming format. Default is \code{LandR::sppEquivalenci
 
 \item{sppEquivCol}{Character string. The column in \code{sppEquiv} that contains the standardized species' names.
 Default is \code{"Latin_full"}.}
-
-\item{previousLocations}{optional plot locations from an earlier run (the \code{plotLocations}
-element of its result, or the path to a csv of it). If supplied, see \code{\link[=trackPlotLocations]{trackPlotLocations()}}.}
-
-\item{locationTolerance}{distance (m) a plot can move before it counts as moved.}
 }
 \value{
-A list with the standardized \code{plotHeaderData} and \code{treeData} (\code{data.table}s),
-\code{plotLocations} (the longitude and latitude of each plot), and \code{locationChanges}
-(\code{NULL} unless \code{previousLocations} is supplied).
+A list containing standardized \code{plotHeaderData} and \code{treeData} as \code{data.table}s.
 }
 \description{
 Cleans and standardizes the British Columbia Forest Analysis and Inventory Branch (FAIB)
