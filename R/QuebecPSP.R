@@ -16,10 +16,13 @@ globalVariables(c(
 #' Species names can be standardized using a species equivalency table.
 #'
 #' @param QuebecPSP A list of `data.table`s containing raw PSP data obtained via `prepInputsQCPSP`.
-#' @param codesToExclude Character vector of damage or pest disturbance codes to exclude from measurements.
-#'                       Currently placeholder, update if applicable.
+#' @param codesToExclude Character vector of defoliation cause codes (`CAUS_DEFOL`) to exclude, e.g. `"I"` for insects.
+#'                       Default `NULL`.
 #' @param excludeAllObs Logical. If `TRUE` and `codesToExclude` is not `NULL`, all prior and future
-#'                       observations of trees with these codes will be removed.
+#'                       observations of trees with these codes that later die will be removed.
+#' @param excludeEpidemicPlots Logical. If `TRUE`, plots recorded with a light (`PERTURB` = `"EL"`) or severe
+#'                       (`ORIGINE` = `"ES"`) epidemic are removed. These are mostly spruce budworm outbreaks.
+#'                       Default `FALSE`.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
 #'                 and the final standardized naming format. Default is `LandR::sppEquivalencies_CA`.
 #' @param sppEquivCol Character string. The column in `sppEquiv` that contains the standardized species names.
@@ -33,7 +36,7 @@ globalVariables(c(
 
 dataPurification_QCPSP <- function(QuebecPSP, codesToExclude = NULL, excludeAllObs = TRUE,
                                    sppEquiv = LandR::sppEquivalencies_CA,
-                                   sppEquivCol = "Latin_full") {
+                                   sppEquivCol = "Latin_full", excludeEpidemicPlots = FALSE) {
   #DENDRO_ARBRES_ETUDES is a subset of DENDRO_ARBRES with additional information (e.g. age, height)
   PLACETTE <- QuebecPSP[["PLACETTE"]]
   PLACETTE_MES <- QuebecPSP[["PLACETTE_MES"]]
@@ -50,6 +53,20 @@ dataPurification_QCPSP <- function(QuebecPSP, codesToExclude = NULL, excludeAllO
   DENDRO_ARBRES_ETUDES[, ID_PE := as.integer64(ID_PE)]
   trees[, ID_PE := as.integer64(ID_PE)]
 
+  if (!is.null(codesToExclude)) {
+    # CAUS_DEFOL is the cause of defoliation recorded on a tree; flagged trees must go
+    # before the status filter below, so that their earlier living measurements go too
+    if (excludeAllObs) {
+      flagged <- unique(trees[CAUS_DEFOL %in% codesToExclude, .(ID_PE, NO_ARBRE)])
+      # only trees that die (a status other than the living ones kept below) are removed
+      dead <- unique(trees[!is.na(ETAT) & !ETAT %in% c("10", "12", "30", "40", "50", "GV", "42"), .(ID_PE, NO_ARBRE)])
+      flagged <- flagged[dead, on = c("ID_PE", "NO_ARBRE"), nomatch = 0]
+      message("removing ", nrow(flagged), " trees in QC due to damage causes")
+      trees <- trees[!flagged, on = c("ID_PE", "NO_ARBRE")]
+    } else {
+      trees <- trees[!CAUS_DEFOL %in% codesToExclude]
+    }
+  }
   #keep survey date, plot id and measure ID
   PLACETTE_MES <- PLACETTE_MES[, .(ID_PE, NO_MES, ID_PE_MES, DATE_SOND)]
 
@@ -88,6 +105,12 @@ dataPurification_QCPSP <- function(QuebecPSP, codesToExclude = NULL, excludeAllO
   #(i.e. they are in the temporary plots or have been previously filtered out)
   mauvaisPlots <- PLACETTE_FINAL[!ORIGINE %in% c("", "BR", "CHT", "DT", "ES")]$ID_PE
   PLACETTE_FINAL <- PLACETTE_FINAL[!ID_PE %in% mauvaisPlots]
+
+  if (excludeEpidemicPlots) {
+    # EL = light epidemic (PERTURB), ES = severe epidemic (ORIGINE): mostly spruce budworm
+    epidemicPlots <- PLACETTE_FINAL[PERTURB == "EL" | ORIGINE == "ES"]$ID_PE
+    PLACETTE_FINAL <- PLACETTE_FINAL[!ID_PE %in% epidemicPlots]
+  }
 
   PLACETTE_FINAL[, date := as.Date(DATE_SOND, format = "%m/%d/%Y")]
   PLACETTE_FINAL[, MeasureYear := as.integer(format(date, "%Y"))]

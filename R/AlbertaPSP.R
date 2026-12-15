@@ -117,6 +117,18 @@ dataPurification_ABPSP <- function(treeMeasure, plotMeasure, tree, plot,
   # we cannot remove individual observations of trees due to MPB - we need to throw out the measurement.
   # From GOA PSP manual June 2019 - pg 26
   badConditions <- c(1, 2, 13, 14) # standing dead, dead down, cut down, missing
+  # flag damaged trees first: a tree recorded as dead of an excluded cause must also lose its earlier live measurements
+  if (!is.null(codesToExclude)) {
+    badTrees <- treeMeasure[
+      cause1 %in% codesToExclude | cause2 %in% codesToExclude | cause3 %in% codesToExclude,
+      .(company_plot_number, measurement_number, tree_number)
+    ]
+    # only trees that die (standing dead or dead and down) are removed from every measurement
+    deadTrees <- unique(treeMeasure[
+      condition_code1 %in% c(1, 2) | condition_code2 %in% c(1, 2) | condition_code3 %in% c(1, 2),
+      .(company_plot_number, tree_number)
+    ])
+  }
   # these must be removed no matter what
   treeMeasure <- treeMeasure[!condition_code1 %in% badConditions &
                                !condition_code2 %in% badConditions &
@@ -137,15 +149,12 @@ dataPurification_ABPSP <- function(treeMeasure, plotMeasure, tree, plot,
     )
     CauseLegend <- CauseLegend[cause %in% codesToExclude, ]
     message(paste("removing trees marked as damaged by:", paste(CauseLegend$name, collapse = ", ")))
-    badTrees <- treeMeasure[
-      cause1 %in% codesToExclude | cause2 %in% codesToExclude | cause3 %in% codesToExclude,
-      .(company_plot_number, measurement_number, tree_number)
-    ]
     message(paste("removing", nrow(badTrees), "trees due to damage from Alberta PSP"))
 
     if (excludeAllObs) {
-      treeMeasure <- treeMeasure[!badTrees, on = c("company_plot_number", "tree_number")]
-      # then we need to remove trees with codesToExclude at any point
+      badDeadTrees <- unique(badTrees[, .(company_plot_number, tree_number)])[
+        deadTrees, on = c("company_plot_number", "tree_number"), nomatch = 0]
+      treeMeasure <- treeMeasure[!badDeadTrees, on = c("company_plot_number", "tree_number")]
     } else {
       # only exclude the tree in the measured year
       treeMeasure <- treeMeasure[!badTrees, on = c("company_plot_number", "measurement_number", "tree_number")]

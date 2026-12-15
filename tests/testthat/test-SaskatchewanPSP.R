@@ -64,3 +64,13 @@ test_that("dataPurification_SKPSP() removes every measurement of a tree that die
 
   expect_identical(nrow(sk(codesToExclude = 5)$treeData), 5L)
 })
+
+test_that("removeTreesByCondition() removes every observation of a flagged tree that later dies", {
+  # tree 1 is flagged then dies, tree 2 is flagged but survives
+  trees <- data.table::data.table(PLOT_ID = 1, TREE_NO = rep(1:2, each = 3),
+                                  CONDITION_CODE1 = c(0, 0, 21, 0, 0, 0),
+                                  CONDITION_CODE2 = NA_integer_, CONDITION_CODE3 = c(NA, NA, NA, NA, 9L, NA),
+                                  TREE_STATUS = c(1, 1, 3, 1, 1, 1), MORTALITY = 0)
+  expect_identical(unique(removeTreesByCondition(trees, c(9, 21))$TREE_NO), 2L)
+  expect_identical(nrow(removeTreesByCondition(trees, 9)), 6L)
+})

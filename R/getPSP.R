@@ -4,21 +4,31 @@
 #' Use `"all"` to get all available sources, and `"dummy"` for freely available data
 #' @param destinationPath destination folder for downloaded objects
 #' @param forGMCS if `TRUE`, will pre-filter plots with insect mortality to avoid
-#' attributing insect mortality with climate
+#' attributing insect mortality with climate. This is a convenience option: it only sets
+#' `codesToExclude` (see below) to the insect-damage codes of each source. With `excludeAllObs = TRUE`
+#' (the default), every measurement of an affected tree is then removed.
 #' @param sppEquiv species equivalencies table.
 #' @param sppEquivCol Character string. The column in `sppEquiv` that contains the standardized
 #'  name of each species. The default is `"Latin_full"`. It is recommended not to change this as
 #'  there must be a one-to-one or one-to-many (e.g. variants, hybrids) relationship for each
 #'  column in sppEquiv that is used internally in the different standardization functions (e.g. AB_forestry)
 #' @param codesToExclude named list of damage agent codes, by source (`"BC"`,
-#'  `"AB"`, `"SK"`, `"NFI"`): every measurement of a tree recorded with one of
-#'  them (for `"SK"`, a tree that died of one of these causes) is removed. A
+#'  `"AB"`, `"SK"`, `"SKcondition"`, `"NFI"`, `"QC"`, `"NB"`): every measurement of a tree recorded with one of
+#'  them that later dies (for `"SK"`, a tree that died of one of these causes) is removed. A
 #'  source not named takes the `forGMCS` default (its insect codes if `TRUE`,
-#'  none otherwise).
+#'  none otherwise). With `forGMCS = TRUE` the defaults remove trees flagged as affected by mountain pine
+#'  beetle or spruce budworm where the source names them (BC, AB), and by insects in general otherwise
+#'  (SK mortality 3 and condition code 9, given as `"SKcondition"`; NFI, QC "I", NB cause 1). With `forGMCS = TRUE`, QC plots flagged
+#'  with a light or severe epidemic are also removed. Ontario is not filtered, because its data do not
+#'  record which trees were damaged by insects.
 #' @param tidyPlots if `FALSE`, skip the tree and plot quality-control steps (implausible DBH changes,
 #'  tree gap filling, tree status), so no plot is dropped by them. Useful to list every plot, e.g. to
 #'  extract climate for plots that later quality-control rules may include or exclude.
 #'  Default `TRUE`.
+#' @param excludeAllObs if `TRUE` (the default), a tree flagged with one of the damage codes (set by
+#'  `forGMCS` or `codesToExclude`) is removed from every measurement, not only the flagged one. If `FALSE`,
+#'  only the flagged measurement is removed. It has no effect when `forGMCS = FALSE` and no
+#'  `codesToExclude` are given. Ontario has no damage codes, so it is not affected.
 #' @return a list of standardized plot and tree data.tables
 #'
 #' @export
@@ -27,11 +37,12 @@
 #' @importFrom reproducible prepInputs
 getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
                    sppEquiv = LandR::sppEquivalencies_CA,
-                   sppEquivCol = "Latin_full", codesToExclude = NULL, tidyPlots = TRUE) {
+                   sppEquivCol = "Latin_full", codesToExclude = NULL, tidyPlots = TRUE,
+                   excludeAllObs = TRUE) {
   if (!is.null(codesToExclude)) {
-    unknown <- setdiff(names(codesToExclude), c("BC", "AB", "SK", "NFI"))
+    unknown <- setdiff(names(codesToExclude), c("BC", "AB", "SK", "SKcondition", "NFI", "QC", "NB"))
     if (!is.list(codesToExclude) || is.null(names(codesToExclude)) || length(unknown)) {
-      stop("codesToExclude must be a list named by source, of BC, AB, SK and NFI",
+      stop("codesToExclude must be a list named by source, of BC, AB, SK, SKcondition, NFI, QC and NB",
            if (length(unknown)) paste0(" (not ", paste(unknown, collapse = ", "), ")"))
     }
   }
@@ -83,6 +94,7 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
                                       plotHeaderRaw = PSPbc$plotHeaderRaw,
                                       damageAgentCodes = PSPbc$pspBCdamageAgentCodes,
                                       codesToExclude = BCexclude,
+                                      excludeAllObs = excludeAllObs,
                                       sppEquiv = sppEquiv,
                                       sppEquivCol = sppEquivCol)
 
@@ -98,6 +110,7 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
                                       tree = PSPab$pspABtree,
                                       plot = PSPab$pspABplot,
                                       codesToExclude = ABexclude,
+                                      excludeAllObs = excludeAllObs,
                                       sppEquiv = sppEquiv,
                                       sppEquivCol = sppEquivCol)
       ## TODO: confirm if they really didn't record species on 11K trees
@@ -112,6 +125,8 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
                                       measureHeaderRaw = PSPsk$measureHeaderRaw,
                                       treeDataRaw = PSPsk$treeDataRaw,
                                       codesToExclude = damageCodesToExclude("SK", codesToExclude, forGMCS),
+                                      excludeAllObs = excludeAllObs,
+                                      conditionCodesToExclude = damageCodesToExclude("SKcondition", codesToExclude, forGMCS),
                                       sppEquiv = sppEquiv,
                                       sppEquivCol = sppEquivCol)
       PSPmeasures[["SK"]] <- PSPsk$treeData
@@ -138,7 +153,9 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
       PSPnb <- prepInputsNBPSP(dPath = destinationPath)
       ## the latin is used to translate species into common names for the biomass equations
       PSPnb <- dataPurification_NBPSP(PSPnb, sppEquiv = sppEquiv,
-                                      sppEquivCol = sppEquivCol)
+                                      sppEquivCol = sppEquivCol,
+                                      codesToExclude = damageCodesToExclude("NB", codesToExclude, forGMCS),
+                                      excludeAllObs = excludeAllObs)
       PSPmeasures[["NB"]] <- PSPnb$treeData
       PSPplots[["NB"]] <- PSPnb$plotHeaderData
     }
@@ -146,7 +163,10 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
     if ("QC" %in% PSPdataTypes | "all" %in% PSPdataTypes) {
       PSPqc <- prepInputsQCPSP(dPath = destinationPath)
       PSPqc <- dataPurification_QCPSP(PSPqc, sppEquiv = sppEquiv,
-                                      sppEquivCol = sppEquivCol)
+                                      sppEquivCol = sppEquivCol,
+                                      codesToExclude = damageCodesToExclude("QC", codesToExclude, forGMCS),
+                                      excludeAllObs = excludeAllObs,
+                                      excludeEpidemicPlots = isTRUE(forGMCS))
       PSPmeasures[["QC"]] <- PSPqc$treeData
       PSPplots[["QC"]] <- PSPqc$plotHeaderData
     }
@@ -155,7 +175,7 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
 
       NFIexclude <- damageCodesToExclude("NFI", codesToExclude, forGMCS)
       PSPnfi <- prepInputsNFIPSP(dPath = destinationPath)
-      PSPnfi <- dataPurification_NFIPSP(PSPnfi, codesToExclude = NFIexclude,
+      PSPnfi <- dataPurification_NFIPSP(PSPnfi, codesToExclude = NFIexclude, excludeAllObs = excludeAllObs,
                                         sppEquiv = sppEquiv,
                                         sppEquivCol = sppEquivCol)
       PSPmeasures[["NFI"]] <- PSPnfi$treeData
@@ -227,9 +247,10 @@ getPSP <- function(PSPdataTypes, destinationPath, forGMCS = FALSE,
 }
 
 ## Damage agent codes to exclude for one PSP source: those given in `codesToExclude`, else, with
-## `forGMCS`, the insect codes the climate-sensitive growth models exclude (BC mountain pine beetle,
-## AB code 3, NFI bark beetles; none for SK, as before), else none. BC's mountain pine beetle code is "IBM"; "IMB", used here
-## before, matches no BC code, so no tree was removed.
+## `forGMCS`, the insect codes the climate-sensitive growth models exclude: mountain pine beetle and
+## spruce budworm where the source names them (BC IBM and budworm IDB/IDE/IDH/IDW; AB causes 1 and 3), else
+## insects in general (SK mortality 3 and tree condition code 9; NFI bark beetles and defoliators; QC defoliation cause "I"). NB cause
+## 1 (insect-killed).
 damageCodesToExclude <- function(source, codesToExclude = NULL, forGMCS = FALSE) {
   if (!is.null(codesToExclude[[source]])) {
     return(codesToExclude[[source]])
@@ -237,5 +258,13 @@ damageCodesToExclude <- function(source, codesToExclude = NULL, forGMCS = FALSE)
   if (!isTRUE(forGMCS)) {
     return(NULL)
   }
-  switch(source, BC = "IBM", AB = 3, NFI = "IB", NULL)
+  switch(source,
+         BC = c("IBM", "IDB", "IDE", "IDH", "IDW"),
+         AB = c(1, 3),
+         SK = 3,
+         SKcondition = 9,
+         NFI = c("IB", "ID"),
+         QC = "I",
+         NB = "1",
+         NULL)
 }

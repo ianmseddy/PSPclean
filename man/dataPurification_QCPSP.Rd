@@ -9,23 +9,28 @@ dataPurification_QCPSP(
   codesToExclude = NULL,
   excludeAllObs = TRUE,
   sppEquiv = LandR::sppEquivalencies_CA,
-  sppEquivCol = "Latin_full"
+  sppEquivCol = "Latin_full",
+  excludeEpidemicPlots = FALSE
 )
 }
 \arguments{
 \item{QuebecPSP}{A list of \code{data.table}s containing raw PSP data obtained via \code{prepInputsQCPSP}.}
 
-\item{codesToExclude}{Character vector of damage or pest disturbance codes to exclude from measurements.
-Currently placeholder, update if applicable.}
+\item{codesToExclude}{Character vector of defoliation cause codes (\code{CAUS_DEFOL}) to exclude, e.g. \code{"I"} for insects.
+Default \code{NULL}.}
 
 \item{excludeAllObs}{Logical. If \code{TRUE} and \code{codesToExclude} is not \code{NULL}, all prior and future
-observations of trees with these codes will be removed.}
+observations of trees with these codes that later die will be removed.}
 
 \item{sppEquiv}{A table providing species name equivalencies between the original PSP species names
 and the final standardized naming format. Default is \code{LandR::sppEquivalencies_CA}.}
 
 \item{sppEquivCol}{Character string. The column in \code{sppEquiv} that contains the standardized species names.
 Default is \code{"Latin_full"}.}
+
+\item{excludeEpidemicPlots}{Logical. If \code{TRUE}, plots recorded with a light (\code{PERTURB} = \code{"EL"}) or severe
+(\code{ORIGINE} = \code{"ES"}) epidemic are removed. These are mostly spruce budworm outbreaks.
+Default \code{FALSE}.}
 }
 \value{
 A list containing standardized \code{plotData} and \code{treeData} as \code{data.table}s.

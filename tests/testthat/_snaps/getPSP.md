@@ -4,7 +4,7 @@
       getPSP("ON", tempdir(), codesToExclude = list(ON = "IB"))
     Condition
       Error in `getPSP()`:
-      ! codesToExclude must be a list named by source, of BC, AB, SK and NFI (not ON)
+      ! codesToExclude must be a list named by source, of BC, AB, SK, SKcondition, NFI, QC and NB (not ON)
 
 ---
 
@@ -12,7 +12,7 @@
       getPSP("BC", tempdir(), codesToExclude = c(BC = "IBM"))
     Condition
       Error in `getPSP()`:
-      ! codesToExclude must be a list named by source, of BC, AB, SK and NFI
+      ! codesToExclude must be a list named by source, of BC, AB, SK, SKcondition, NFI, QC and NB
 
 ---
 
@@ -20,5 +20,5 @@
       getPSP("BC", tempdir(), codesToExclude = list("IBM"))
     Condition
       Error in `getPSP()`:
-      ! codesToExclude must be a list named by source, of BC, AB, SK and NFI
+      ! codesToExclude must be a list named by source, of BC, AB, SK, SKcondition, NFI, QC and NB
 

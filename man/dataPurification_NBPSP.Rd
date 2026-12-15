@@ -7,7 +7,9 @@
 dataPurification_NBPSP(
   NB_PSP_Data,
   sppEquiv = LandR::sppEquivalencies_CA,
-  sppEquivCol = "Latin_full"
+  sppEquivCol = "Latin_full",
+  codesToExclude = NULL,
+  excludeAllObs = TRUE
 )
 }
 \arguments{
@@ -18,6 +20,12 @@ and the final standardized naming format. Default is \code{LandR::sppEquivalenci
 
 \item{sppEquivCol}{Character string. The column in \code{sppEquiv} that contains the standardized species names.
 Default is \code{"Latin_full"}.}
+
+\item{codesToExclude}{Optional vector of \code{cause} codes. Observations with \code{cause} 1 to 9 are always
+removed on their own. The default \code{NULL} removes nothing more.}
+
+\item{excludeAllObs}{Logical. If \code{TRUE}, a tree recorded with one of the \code{codesToExclude} is removed
+from every measurement, not only the flagged one.}
 }
 \value{
 A list containing standardized \code{plotData} and \code{treeData} as \code{data.table}s.

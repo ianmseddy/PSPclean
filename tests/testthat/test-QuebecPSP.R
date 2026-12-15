@@ -46,3 +46,30 @@ test_that("dataPurification_QCPSP() keeps ALTITUDE as Elevation and sets minDBH 
   ## DHP is recorded in mm; DBH and minDBH are in cm
   expect_identical(out$treeData$DBH, c(12.5, 14))
 })
+
+test_that("dataPurification_QCPSP() removes every measurement of a flagged tree that later dies", {
+  sppEquiv <- data.table::data.table(Latin_full = "Picea mariana", QCPSP = "EPN")
+  qc <- qc_fixture()
+  ## tree 2 is first measured healthy, then defoliated by insects and dead; tree 3 is defoliated but survives
+  qc$DENDRO_ARBRES <- data.table::rbindlist(list(
+    qc$DENDRO_ARBRES[, CAUS_DEFOL := ""],
+    data.table::data.table(ID_PE = 1001, ID_PE_MES = c(100101, 100102), NO_ARBRE = 2, ETAT = c("10", "23"),
+                           ESSENCE = "EPN", DHP = c(100, 110), CAUS_DEFOL = c("", "I")),
+    data.table::data.table(ID_PE = 1001, ID_PE_MES = c(100101, 100102), NO_ARBRE = 3, ETAT = "10",
+                           ESSENCE = "EPN", DHP = c(90, 95), CAUS_DEFOL = c("", "I"))
+  ))
+  kept <- dataPurification_QCPSP(qc, sppEquiv = sppEquiv)$treeData
+  expect_setequal(kept$TreeNumber, c("1", "2", "3"))
+  out <- suppressMessages(dataPurification_QCPSP(qc, codesToExclude = "I", sppEquiv = sppEquiv))$treeData
+  expect_setequal(out$TreeNumber, c("1", "3"))
+  expect_identical(nrow(out), 4L)
+})
+
+test_that("dataPurification_QCPSP() drops plots with an epidemic only when asked", {
+  sppEquiv <- data.table::data.table(Latin_full = "Picea mariana", QCPSP = "EPN")
+  qc <- qc_fixture()
+  qc$STATION_PE[, PERTURB := "EL"]
+  expect_identical(nrow(dataPurification_QCPSP(qc, sppEquiv = sppEquiv)$plotHeaderData), 2L)
+  out <- suppressWarnings(dataPurification_QCPSP(qc, sppEquiv = sppEquiv, excludeEpidemicPlots = TRUE))
+  expect_identical(nrow(out$plotHeaderData), 0L)
+})

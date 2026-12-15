@@ -72,22 +72,28 @@ dataPurification_BCPSP <- function(treeDataRaw, siteHeaderRaw, visitHeaderRaw, p
 
   # trees: main plot only. Trees of the small-tree subplots have a larger per-hectare expansion factor
   treeData <- plotHeader[, .(CLSTR_ID, PLOT, BLOWUP_MAIN)][treeData, on = c("CLSTR_ID", "PLOT")]
+
+  # filtering damage codes - must remove tree from every measurement. This is done before keeping live
+  # trees only, so that a tree recorded as dead of an excluded cause loses its earlier live measurements
+  damCols <- paste0("DAM_AGN", c("A", "B", "C", "D", "E"))
+  if (!is.null(codesToExclude)) {
+    damAgents <- damageAgentCodes[`Damage Agent Code` %in% codesToExclude, ]$Definition
+    message("removing trees marked as damaged by: ", paste(damAgents, collapse = ", "))
+    isBad <- Reduce(`|`, lapply(damCols, function(x) treeData[[x]] %in% codesToExclude))
+    treeData[, treeKey := paste(SITE_IDENTIFIER, PLOT, TREE_NO)]
+    # only trees that die are removed from every measurement
+    badKeys <- intersect(unique(treeData$treeKey[isBad]), unique(treeData$treeKey[treeData$LV_D == "D"]))
+  }
+
   treeData <- treeData[CLSTR_ID %in% visitHeader$CLSTR_ID &
                          abs(PHF_TREE / BLOWUP_MAIN - 1) < 0.001 & LV_D == "L", ]
 
-  # filtering damage codes - must remove tree from every measurement
   if (!is.null(codesToExclude)) {
-    damAgents <- damageAgentCodes[`Damage Agent Code` %in% codesToExclude, ]$Definition
-    message(paste("removing trees marked as damaged by: "), paste(damAgents, collapse = ", "))
-    treeData[, treeKey := paste(SITE_IDENTIFIER, PLOT, TREE_NO)]
-    damCols <- paste0("DAM_AGN", c("A", "B", "C", "D", "E"))
-    isBad <- Reduce(`|`, lapply(damCols, function(x) treeData[[x]] %in% codesToExclude))
-
-    message(paste("removing", sum(isBad), "trees due to damage from BC PSP"))
+    message("removing ", length(badKeys), " trees due to damage from BC PSP")
     if (excludeAllObs) {
-      treeData <- treeData[!treeKey %in% treeData$treeKey[isBad]]
+      treeData <- treeData[!treeKey %in% badKeys]
     } else {
-      treeData <- treeData[!isBad]
+      treeData <- treeData[!Reduce(`|`, lapply(damCols, function(x) treeData[[x]] %in% codesToExclude))]
     }
     treeData[, treeKey := NULL]
   }
