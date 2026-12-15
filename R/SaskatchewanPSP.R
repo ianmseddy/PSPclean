@@ -12,6 +12,9 @@
 #'                       Codes: Natural or Undetermined = 1, Disease = 2, Insect = 3, Human = 4,
 #'                       Wind = 5, Snow = 6, Other Trees = 7, Hail or Ice Storm = 8.
 #'                       Measurements with these codes will be removed.
+#' @param conditionCodesToExclude Vector of tree condition codes (`CONDITION_CODE1` to `CONDITION_CODE3`).
+#'                       A tree recorded with one of them at any measurement that later dies is removed from all
+#'                       measurements, including those before it was recorded. For insects: Bark Beetles = 9.
 #' @param excludeAllObs Logical. If `TRUE`, all prior and future observations of trees with
 #'                       codes in `codesToExclude` are removed.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
@@ -26,7 +29,7 @@
 
 dataPurification_SKPSP <- function(SADataRaw, plotHeaderRaw, measureHeaderRaw,
                                    treeDataRaw, codesToExclude = NULL, excludeAllObs = TRUE
-                                   , sppEquiv = LandR::sppEquivalencies_CA,
+                                   , conditionCodesToExclude = NULL, sppEquiv = LandR::sppEquivalencies_CA,
                                    sppEquivCol = "Latin_full") {
 
   # get rid of artifical trees - plots where the distribution of trees/DBH/species were modelled
@@ -87,6 +90,12 @@ dataPurification_SKPSP <- function(SADataRaw, plotHeaderRaw, measureHeaderRaw,
     if (excludeAllObs) {
       treeDataRaw <- removeTreesByMortality(treeDataRaw, codesToExclude)
     }
+  }
+
+  # like mortality, this is done before dead trees are dropped, so that trees that will be attacked are
+  # removed from their earlier measurements too
+  if (!is.null(conditionCodesToExclude)) {
+    treeDataRaw <- removeTreesByCondition(treeDataRaw, conditionCodesToExclude)
   }
 
   # check the living trees
@@ -234,5 +243,17 @@ prepInputsSaskatchwanPSP <- function(dPath) {
 ## This used to flag them in an object, `treeData`, that did not exist yet, and never removed them.
 removeTreesByMortality <- function(trees, codesToExclude) {
   flagged <- unique(trees[MORTALITY %in% codesToExclude, .(PLOT_ID, TREE_NO)])
+  trees[!flagged, on = c("PLOT_ID", "TREE_NO")]
+}
+
+## Remove every observation of each tree that was recorded with a condition code in `codesToExclude`
+## at any measurement and that later dies (tree status 3 to 9 or a mortality cause).
+removeTreesByCondition <- function(trees, codesToExclude) {
+  hasCode <- trees$CONDITION_CODE1 %in% codesToExclude | trees$CONDITION_CODE2 %in% codesToExclude |
+    trees$CONDITION_CODE3 %in% codesToExclude
+  isDead <- trees$TREE_STATUS %in% 3:9 | trees$MORTALITY %in% 1:8
+  flagged <- unique(trees[hasCode, .(PLOT_ID, TREE_NO)])
+  dead <- unique(trees[isDead, .(PLOT_ID, TREE_NO)])
+  flagged <- flagged[dead, on = c("PLOT_ID", "TREE_NO"), nomatch = 0]
   trees[!flagged, on = c("PLOT_ID", "TREE_NO")]
 }

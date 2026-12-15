@@ -6,8 +6,9 @@
 #'
 #' @param NFIdata A list containing NFI tree, plot, and location data.tables.
 #' @param codesToExclude Vector of damage agent codes. Measurements with these codes will be removed.
-#' @param excludeAllObs Logical. If `TRUE`, removing observations of individual trees due to damage codes
-#'                       will also remove all prior and future observations of that tree.
+#'                       Default `NULL` removes nothing.
+#' @param excludeAllObs Logical. If `TRUE`, trees with these damage codes that later die lose all their
+#'                       prior and future observations, not only the flagged one.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
 #'                 and the final standardized naming format. Default is `LandR::sppEquivalencies_CA`.
 #' @param sppEquivCol Character string. The column in `sppEquiv` that contains the standardized species names.
@@ -18,7 +19,7 @@
 #' @export
 #' @importFrom data.table copy setkey set
 
-dataPurification_NFIPSP <- function(NFIdata, codesToExclude = "IB", excludeAllObs = TRUE
+dataPurification_NFIPSP <- function(NFIdata, codesToExclude = NULL, excludeAllObs = TRUE
                                     , sppEquiv = LandR::sppEquivalencies_CA,
                                       sppEquivCol = "Latin_full") {
 
@@ -45,6 +46,7 @@ dataPurification_NFIPSP <- function(NFIdata, codesToExclude = "IB", excludeAllOb
     lgtree_status, dbh, height
   )][nfi_plot %in% unique(lgpHeader$nfi_plot), ]
   # DS = dead standing, M = Missing Data
+  deadTrees <- unique(treeData[lgtree_status == "DS", .(nfi_plot, tree_num)])
   treeData <- treeData[lgtree_status != "DS" & lgtree_status != "M", ][, lgtree_status := NULL]
 
   # remove bad plots
@@ -53,7 +55,9 @@ dataPurification_NFIPSP <- function(NFIdata, codesToExclude = "IB", excludeAllOb
     badTrees <- treeDamage[damage_agent %in% codesToExclude, .(nfi_plot, meas_num, tree_num)]
     message(paste("removing", nrow(badTrees), "trees in NFI due to damage agents"))
     if (excludeAllObs) {
-      treeData <- treeData[!badTrees, on = c("nfi_plot", "tree_num")]
+      # only trees that die are removed from every measurement
+      badDeadTrees <- unique(badTrees[, .(nfi_plot, tree_num)])[deadTrees, on = c("nfi_plot", "tree_num"), nomatch = 0]
+      treeData <- treeData[!badDeadTrees, on = c("nfi_plot", "tree_num")]
     } else {
       treeData <- treeData[!badTrees, on = c("nfi_plot", "meas_num", "tree_num")]
     }

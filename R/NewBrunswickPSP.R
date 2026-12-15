@@ -5,6 +5,10 @@
 #' Species names can be standardized using a species equivalency table.
 #'
 #' @param NB_PSP_Data A list of `data.table`s resulting from `prepInputsNBPSP`, containing raw PSP data.
+#' @param codesToExclude Optional vector of `cause` codes. Observations with `cause` 1 to 9 are always
+#'                       removed on their own. The default `NULL` removes nothing more.
+#' @param excludeAllObs Logical. If `TRUE`, a tree recorded with one of the `codesToExclude` is removed
+#'                       from every measurement, not only the flagged one.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
 #'                 and the final standardized naming format. Default is `LandR::sppEquivalencies_CA`.
 #' @param sppEquivCol Character string. The column in `sppEquiv` that contains the standardized species names.
@@ -17,7 +21,8 @@
 
 dataPurification_NBPSP <- function(NB_PSP_Data,
                                    sppEquiv = LandR::sppEquivalencies_CA,
-                                   sppEquivCol = "Latin_full") {
+                                   sppEquivCol = "Latin_full", codesToExclude = NULL,
+                                   excludeAllObs = TRUE) {
 
   PSP_PLOTS <- NB_PSP_Data[["PSP_PLOTS"]]
   PSP_PLOTS_YR <- NB_PSP_Data[["PSP_PLOTS_YR"]]
@@ -30,6 +35,15 @@ dataPurification_NBPSP <- function(NB_PSP_Data,
   # Remove bad measurements
   PSP_PLOTS_YR <- PSP_PLOTS_YR[!RemeasID %in% "10405_4"]
   PSP_TREE_YIMO <- PSP_TREE_YIMO[!RemeasID %in% "10405_4"]
+  if (!is.null(codesToExclude)) {
+    flagged <- unique(PSP_TREE_YIMO[cause %in% codesToExclude, .(Plot, treenum)])
+    message("removing ", nrow(flagged), " trees in NB due to damage causes")
+    if (excludeAllObs) {
+      PSP_TREE_YIMO <- PSP_TREE_YIMO[!flagged, on = c("Plot", "treenum")]
+    } else {
+      PSP_TREE_YIMO <- PSP_TREE_YIMO[!cause %in% codesToExclude]
+    }
+  }
   PSP_TREE_YIMO <- PSP_TREE_YIMO[!cause %in% 1:9]
 
   # Misc fixes

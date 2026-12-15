@@ -11,6 +11,7 @@ dataPurification_SKPSP(
   treeDataRaw,
   codesToExclude = NULL,
   excludeAllObs = TRUE,
+  conditionCodesToExclude = NULL,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full"
 )
@@ -31,6 +32,10 @@ Measurements with these codes will be removed.}
 
 \item{excludeAllObs}{Logical. If \code{TRUE}, all prior and future observations of trees with
 codes in \code{codesToExclude} are removed.}
+
+\item{conditionCodesToExclude}{Vector of tree condition codes (\code{CONDITION_CODE1} to \code{CONDITION_CODE3}).
+A tree recorded with one of them at any measurement that later dies is removed from all
+measurements, including those before it was recorded. For insects: Bark Beetles = 9.}
 
 \item{sppEquiv}{A table providing species name equivalencies between the original PSP species names
 and the final standardized naming format. Default is \code{LandR::sppEquivalencies_CA}.}

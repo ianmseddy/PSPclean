@@ -6,7 +6,7 @@
 \usage{
 dataPurification_NFIPSP(
   NFIdata,
-  codesToExclude = "IB",
+  codesToExclude = NULL,
   excludeAllObs = TRUE,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full"
@@ -15,10 +15,11 @@ dataPurification_NFIPSP(
 \arguments{
 \item{NFIdata}{A list containing NFI tree, plot, and location data.tables.}
 
-\item{codesToExclude}{Vector of damage agent codes. Measurements with these codes will be removed.}
+\item{codesToExclude}{Vector of damage agent codes. Measurements with these codes will be removed.
+Default \code{NULL} removes nothing.}
 
-\item{excludeAllObs}{Logical. If \code{TRUE}, removing observations of individual trees due to damage codes
-will also remove all prior and future observations of that tree.}
+\item{excludeAllObs}{Logical. If \code{TRUE}, trees with these damage codes that later die lose all their
+prior and future observations, not only the flagged one.}
 
 \item{sppEquiv}{A table providing species name equivalencies between the original PSP species names
 and the final standardized naming format. Default is \code{LandR::sppEquivalencies_CA}.}
