@@ -7,12 +7,12 @@
 getPSP(
   PSPdataTypes,
   destinationPath,
-  forGMCS = FALSE,
+  trackMPB = FALSE,
+  trackSBW = FALSE,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full",
   codesToExclude = NULL,
-  tidyPlots = TRUE,
-  excludeAllObs = TRUE
+  tidyPlots = TRUE
 )
 }
 \arguments{
@@ -21,10 +21,16 @@ Use \code{"all"} to get all available sources, and \code{"dummy"} for freely ava
 
 \item{destinationPath}{destination folder for downloaded objects}
 
-\item{forGMCS}{if \code{TRUE}, will pre-filter plots with insect mortality to avoid
-attributing insect mortality with climate. This is a convenience option: it only sets
-\code{codesToExclude} (see below) to the insect-damage codes of each source. With \code{excludeAllObs = TRUE}
-(the default), every measurement of an affected tree is then removed.}
+\item{trackMPB}{if \code{TRUE}, adds the plot column \code{pctMPB} to the plot data: the percentage of trees in each
+plot measurement, alive or dead, flagged as affected by mountain pine beetle. Trees are not removed. The
+flag is the mountain pine beetle code in BC (\code{IBM}) and AB (cause 3), and bark beetles in general in
+SK (condition code 9) and NFI (\code{IB}). It is \code{NA} for the other sources, which do not record it.}
+
+\item{trackSBW}{if \code{TRUE}, adds the plot column \code{SBW} to the plot data: 1 if the plot measurement has
+spruce budworm, otherwise 0. In BC (\code{IDB}, \code{IDE}, \code{IDH}, \code{IDW}) and AB (cause 1) it is 1 if any tree is
+flagged. In NFI it is 1 if any tree is flagged with defoliators (\code{ID}). In QC it is the plot-level
+epidemic label (light epidemic \code{PERTURB} \code{"EL"} or severe epidemic \code{ORIGINE} \code{"ES"}), as QC does not
+record the affected trees. It is \code{NA} for the other sources.}
 
 \item{sppEquiv}{species equivalencies table.}
 
@@ -35,23 +41,13 @@ column in sppEquiv that is used internally in the different standardization func
 
 \item{codesToExclude}{named list of damage agent codes, by source (\code{"BC"},
 \code{"AB"}, \code{"SK"}, \code{"SKcondition"}, \code{"NFI"}, \code{"QC"}, \code{"NB"}): every measurement of a tree recorded with one of
-them that later dies (for \code{"SK"}, a tree that died of one of these causes) is removed. A
-source not named takes the \code{forGMCS} default (its insect codes if \code{TRUE},
-none otherwise). With \code{forGMCS = TRUE} the defaults remove trees flagged as affected by mountain pine
-beetle or spruce budworm where the source names them (BC, AB), and by insects in general otherwise
-(SK mortality 3 and condition code 9, given as \code{"SKcondition"}; NFI, QC "I", NB cause 1). With \code{forGMCS = TRUE}, QC plots flagged
-with a light or severe epidemic are also removed. Ontario is not filtered, because its data do not
-record which trees were damaged by insects.}
+them that later dies (for \code{"SK"}, a tree that died of one of these causes) is removed. A source not
+named has no trees removed. Use \code{trackMPB} and \code{trackSBW} to keep the trees and record the insects instead.}
 
 \item{tidyPlots}{if \code{FALSE}, skip the tree and plot quality-control steps (implausible DBH changes,
 tree gap filling, tree status), so no plot is dropped by them. Useful to list every plot, e.g. to
 extract climate for plots that later quality-control rules may include or exclude.
 Default \code{TRUE}.}
-
-\item{excludeAllObs}{if \code{TRUE} (the default), a tree flagged with one of the damage codes (set by
-\code{forGMCS} or \code{codesToExclude}) is removed from every measurement, not only the flagged one. If \code{FALSE},
-only the flagged measurement is removed. It has no effect when \code{forGMCS = FALSE} and no
-\code{codesToExclude} are given. Ontario has no damage codes, so it is not affected.}
 }
 \value{
 a list of standardized plot and tree data.tables

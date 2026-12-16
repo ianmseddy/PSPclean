@@ -12,6 +12,8 @@ dataPurification_BCPSP(
   damageAgentCodes,
   codesToExclude = "IBM",
   excludeAllObs = TRUE,
+  trackMPB = FALSE,
+  trackSBW = FALSE,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full"
 )
@@ -31,6 +33,12 @@ dataPurification_BCPSP(
 
 \item{excludeAllObs}{Logical. If \code{TRUE}, all prior and future observations of a tree with a damage code
 in \code{codesToExclude} are removed. Default is \code{TRUE}.}
+
+\item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{pctMPB}: the percentage of trees (alive or dead)
+in each measurement flagged with the mountain pine beetle code \code{IBM}.}
+
+\item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if any tree in the measurement is flagged
+with a spruce budworm code (\code{IDB}, \code{IDE}, \code{IDH}, \code{IDW}), otherwise 0.}
 
 \item{sppEquiv}{A table providing species name equivalencies between the original PSP species names
 and the final standardized naming format. Default is \code{LandR::sppEquivalencies_CA}.}

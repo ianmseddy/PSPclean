@@ -65,11 +65,12 @@ test_that("dataPurification_QCPSP() removes every measurement of a flagged tree 
   expect_identical(nrow(out), 4L)
 })
 
-test_that("dataPurification_QCPSP() drops plots with an epidemic only when asked", {
+test_that("dataPurification_QCPSP() flags epidemic measurements with SBW without dropping plots", {
   sppEquiv <- data.table::data.table(Latin_full = "Picea mariana", QCPSP = "EPN")
   qc <- qc_fixture()
-  qc$STATION_PE[, PERTURB := "EL"]
-  expect_identical(nrow(dataPurification_QCPSP(qc, sppEquiv = sppEquiv)$plotHeaderData), 2L)
-  out <- suppressWarnings(dataPurification_QCPSP(qc, sppEquiv = sppEquiv, excludeEpidemicPlots = TRUE))
-  expect_identical(nrow(out$plotHeaderData), 0L)
+  qc$STATION_PE[ID_PE_MES == 100102, PERTURB := "EL"]
+  expect_false("SBW" %in% names(dataPurification_QCPSP(qc, sppEquiv = sppEquiv)$plotHeaderData))
+  out <- dataPurification_QCPSP(qc, sppEquiv = sppEquiv, trackSBW = TRUE)
+  expect_identical(out$plotHeaderData$SBW, c(0L, 1L))
+  expect_identical(nrow(out$treeData), 2L)
 })

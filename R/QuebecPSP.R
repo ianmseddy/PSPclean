@@ -20,8 +20,9 @@ globalVariables(c(
 #'                       Default `NULL`.
 #' @param excludeAllObs Logical. If `TRUE` and `codesToExclude` is not `NULL`, all prior and future
 #'                       observations of trees with these codes that later die will be removed.
-#' @param excludeEpidemicPlots Logical. If `TRUE`, plots recorded with a light (`PERTURB` = `"EL"`) or severe
-#'                       (`ORIGINE` = `"ES"`) epidemic are removed. These are mostly spruce budworm outbreaks.
+#' @param trackSBW Logical. If `TRUE`, adds the plot column `SBW`: 1 if the measurement is recorded with a light
+#'                       (`PERTURB` = `"EL"`) or severe (`ORIGINE` = `"ES"`) epidemic, otherwise 0. Epidemics are
+#'                       mostly spruce budworm outbreaks, and are recorded for the plot, not for individual trees.
 #'                       Default `FALSE`.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
 #'                 and the final standardized naming format. Default is `LandR::sppEquivalencies_CA`.
@@ -36,7 +37,7 @@ globalVariables(c(
 
 dataPurification_QCPSP <- function(QuebecPSP, codesToExclude = NULL, excludeAllObs = TRUE,
                                    sppEquiv = LandR::sppEquivalencies_CA,
-                                   sppEquivCol = "Latin_full", excludeEpidemicPlots = FALSE) {
+                                   sppEquivCol = "Latin_full", trackSBW = FALSE) {
   #DENDRO_ARBRES_ETUDES is a subset of DENDRO_ARBRES with additional information (e.g. age, height)
   PLACETTE <- QuebecPSP[["PLACETTE"]]
   PLACETTE_MES <- QuebecPSP[["PLACETTE_MES"]]
@@ -106,10 +107,9 @@ dataPurification_QCPSP <- function(QuebecPSP, codesToExclude = NULL, excludeAllO
   mauvaisPlots <- PLACETTE_FINAL[!ORIGINE %in% c("", "BR", "CHT", "DT", "ES")]$ID_PE
   PLACETTE_FINAL <- PLACETTE_FINAL[!ID_PE %in% mauvaisPlots]
 
-  if (excludeEpidemicPlots) {
+  if (trackSBW) {
     # EL = light epidemic (PERTURB), ES = severe epidemic (ORIGINE): mostly spruce budworm
-    epidemicPlots <- PLACETTE_FINAL[PERTURB == "EL" | ORIGINE == "ES"]$ID_PE
-    PLACETTE_FINAL <- PLACETTE_FINAL[!ID_PE %in% epidemicPlots]
+    PLACETTE_FINAL[, SBW := as.integer(PERTURB %in% "EL" | ORIGINE %in% "ES")]
   }
 
   PLACETTE_FINAL[, date := as.Date(DATE_SOND, format = "%m/%d/%Y")]
@@ -194,8 +194,9 @@ dataPurification_QCPSP <- function(QuebecPSP, codesToExclude = NULL, excludeAllO
   PLACETTE_FINAL <- PLACETTE_FINAL[!is.na(baseStandAge)]
 
   #standardize attribute names
-  PLACETTE_FINAL <- PLACETTE_FINAL[, .(ID_PE, ID_PE_MES, MeasureYear, ALTITUDE,
-                                       LATITUDE, LONGITUDE, baseStandAge, baseYear)]
+  PLACETTE_FINAL <- PLACETTE_FINAL[, .SD, .SDcols = c("ID_PE", "ID_PE_MES", "MeasureYear", "ALTITUDE",
+                                                      "LATITUDE", "LONGITUDE", "baseStandAge", "baseYear",
+                                                      intersect("SBW", names(PLACETTE_FINAL)))]
   # “Tous les arbres … seront mesurés sur toute la superficie de la placette si
   # leur DHP est supérieur à 90 mm (9,0 cm).”[Protocole...vant coupe]
   # minDBH is set to 9 below, once the columns are renamed

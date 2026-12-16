@@ -26,6 +26,10 @@ globalVariables(c(
 #' @param codesToExclude A character vector of damage agent codes to exclude from measurements.
 #' @param excludeAllObs Logical. If `TRUE`, all prior and future observations of a tree with a damage code
 #'                       in `codesToExclude` are removed. Default is `TRUE`.
+#' @param trackMPB Logical. If `TRUE`, adds the plot column `pctMPB`: the percentage of trees (alive or dead)
+#'                 in each measurement flagged with the mountain pine beetle code `IBM`.
+#' @param trackSBW Logical. If `TRUE`, adds the plot column `SBW`: 1 if any tree in the measurement is flagged
+#'                 with a spruce budworm code (`IDB`, `IDE`, `IDH`, `IDW`), otherwise 0.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
 #'                 and the final standardized naming format. Default is `LandR::sppEquivalencies_CA`.
 #' @param sppEquivCol Character string. The column in `sppEquiv` that contains the standardized species' names.
@@ -37,6 +41,7 @@ globalVariables(c(
 #' @importFrom data.table setnames setkey copy
 dataPurification_BCPSP <- function(treeDataRaw, siteHeaderRaw, visitHeaderRaw, plotHeaderRaw,
                                    damageAgentCodes, codesToExclude = "IBM", excludeAllObs = TRUE,
+                                   trackMPB = FALSE, trackSBW = FALSE,
                                    sppEquiv = LandR::sppEquivalencies_CA,
                                    sppEquivCol = "Latin_full") {
   treeData <- copy(treeDataRaw)
@@ -76,6 +81,15 @@ dataPurification_BCPSP <- function(treeDataRaw, siteHeaderRaw, visitHeaderRaw, p
   # filtering damage codes - must remove tree from every measurement. This is done before keeping live
   # trees only, so that a tree recorded as dead of an excluded cause loses its earlier live measurements
   damCols <- paste0("DAM_AGN", c("A", "B", "C", "D", "E"))
+  # insect tracking uses every main-plot tree, dead or alive, before dead trees are dropped
+  insectFlags <- NULL
+  if (trackMPB || trackSBW) {
+    hasAgent <- function(codes) Reduce(`|`, lapply(damCols, function(x) treeData[[x]] %in% codes))
+    mainPlot <- (abs(treeData$PHF_TREE / treeData$BLOWUP_MAIN - 1) < 0.001) %in% TRUE
+    insectFlags <- trackInsectFlags(treeData[mainPlot], by = "CLSTR_ID",
+                                    isMPB = if (trackMPB) hasAgent("IBM")[mainPlot],
+                                    isSBW = if (trackSBW) hasAgent(c("IDB", "IDE", "IDH", "IDW"))[mainPlot])
+  }
   if (!is.null(codesToExclude)) {
     damAgents <- damageAgentCodes[`Damage Agent Code` %in% codesToExclude, ]$Definition
     message("removing trees marked as damaged by: ", paste(damAgents, collapse = ", "))
@@ -108,6 +122,9 @@ dataPurification_BCPSP <- function(treeDataRaw, siteHeaderRaw, visitHeaderRaw, p
   treeData[, MeasureYear := visitHeader$MeasureYear[match(CLSTR_ID, visitHeader$CLSTR_ID)]]
   headerData <- measureIDs[visitHeader, on = "CLSTR_ID", nomatch = 0]
   headerData <- siteHeader[headerData, on = "SITE_IDENTIFIER", nomatch = 0]
+  if (!is.null(insectFlags)) {
+    headerData <- insectFlags[headerData, on = "CLSTR_ID"]
+  }
 
   # Standardize species
   sppEquiv <- sppEquiv[BC_forestry != "", .SD, .SDcols = c("BC_forestry", sppEquivCol)]
@@ -124,8 +141,9 @@ dataPurification_BCPSP <- function(treeDataRaw, siteHeaderRaw, visitHeaderRaw, p
 
   treeData <- treeData[, .(MeasureID, OrigPlotID1, MeasureYear, TreeNumber, PSP, Species,
                            DBH, Height = HEIGHT)]
-  headerData <- headerData[, .(MeasureID, OrigPlotID1, MeasureYear, Longitude, Latitude,
-                               Elevation, PlotSize, baseYear, baseSA, minDBH)]
+  headerData <- headerData[, .SD, .SDcols = c("MeasureID", "OrigPlotID1", "MeasureYear", "Longitude", "Latitude",
+                                              "Elevation", "PlotSize", "baseYear", "baseSA", "minDBH",
+                                              setdiff(names(insectFlags), "CLSTR_ID"))]
 
   headerData[, source := "BC"]
   treeData[, source := "BC"]

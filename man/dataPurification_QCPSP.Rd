@@ -10,7 +10,7 @@ dataPurification_QCPSP(
   excludeAllObs = TRUE,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full",
-  excludeEpidemicPlots = FALSE
+  trackSBW = FALSE
 )
 }
 \arguments{
@@ -28,8 +28,9 @@ and the final standardized naming format. Default is \code{LandR::sppEquivalenci
 \item{sppEquivCol}{Character string. The column in \code{sppEquiv} that contains the standardized species names.
 Default is \code{"Latin_full"}.}
 
-\item{excludeEpidemicPlots}{Logical. If \code{TRUE}, plots recorded with a light (\code{PERTURB} = \code{"EL"}) or severe
-(\code{ORIGINE} = \code{"ES"}) epidemic are removed. These are mostly spruce budworm outbreaks.
+\item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if the measurement is recorded with a light
+(\code{PERTURB} = \code{"EL"}) or severe (\code{ORIGINE} = \code{"ES"}) epidemic, otherwise 0. Epidemics are
+mostly spruce budworm outbreaks, and are recorded for the plot, not for individual trees.
 Default \code{FALSE}.}
 }
 \value{

@@ -11,6 +11,8 @@ dataPurification_ABPSP(
   plot,
   codesToExclude = 3,
   excludeAllObs = TRUE,
+  trackMPB = FALSE,
+  trackSBW = FALSE,
   areaDiffThresh = 0.95,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full"
@@ -30,6 +32,12 @@ dataPurification_ABPSP(
 
 \item{excludeAllObs}{Logical. If \code{TRUE}, all prior and future observations of trees with
 codes in \code{codesToExclude} are removed.}
+
+\item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{pctMPB}: the percentage of trees (alive or dead)
+in each measurement with mountain pine beetle (cause 3) recorded.}
+
+\item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if any tree in the measurement has
+spruce budworm (cause 1) recorded, otherwise 0.}
 
 \item{areaDiffThresh}{Numeric. Threshold for plot size discrepancy below which plots
 are assigned a new ID. Expressed as \code{min(PlotSize)/max(PlotSize)}.}

@@ -12,6 +12,10 @@
 #'                       (see GOA PSP Manual). Measurements with these codes will be removed.
 #' @param excludeAllObs Logical. If `TRUE`, all prior and future observations of trees with
 #'                       codes in `codesToExclude` are removed.
+#' @param trackMPB Logical. If `TRUE`, adds the plot column `pctMPB`: the percentage of trees (alive or dead)
+#'                 in each measurement with mountain pine beetle (cause 3) recorded.
+#' @param trackSBW Logical. If `TRUE`, adds the plot column `SBW`: 1 if any tree in the measurement has
+#'                 spruce budworm (cause 1) recorded, otherwise 0.
 #' @param areaDiffThresh Numeric. Threshold for plot size discrepancy below which plots
 #'                       are assigned a new ID. Expressed as `min(PlotSize)/max(PlotSize)`.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
@@ -27,6 +31,7 @@
 #'
 dataPurification_ABPSP <- function(treeMeasure, plotMeasure, tree, plot,
                                    codesToExclude = 3, excludeAllObs = TRUE,
+                                   trackMPB = FALSE, trackSBW = FALSE,
                                    areaDiffThresh = 0.95,
                                    sppEquiv = LandR::sppEquivalencies_CA,
                                    sppEquivCol = "Latin_full") {
@@ -111,6 +116,16 @@ dataPurification_ABPSP <- function(treeMeasure, plotMeasure, tree, plot,
 
   treeMeasure <- treeMeasure[company_plot_number %in% plotMeasure$company_plot_number]
 
+  # insect tracking uses every tree, dead or alive, before dead trees are dropped
+  insectFlags <- NULL
+  if (trackMPB || trackSBW) {
+    hasCause <- function(code) treeMeasure$cause1 %in% code | treeMeasure$cause2 %in% code |
+      treeMeasure$cause3 %in% code
+    insectFlags <- trackInsectFlags(treeMeasure, by = c("company_plot_number", "measurement_number"),
+                                    isMPB = if (trackMPB) hasCause(3),
+                                    isSBW = if (trackSBW) hasCause(1))
+  }
+
   # Previously we removed trees with followign classes: these are Dead Tree Standing, Dead and Down, MPB, and Spruce Beetle
   # now MPB and Spruce Beetle are causes, while dead tree standing and dead and down are conditions
   # Previous defaults were 1 = Spruce budworm, 3 = Mountain pine beetle, 20 = insect (other)
@@ -173,9 +188,14 @@ dataPurification_ABPSP <- function(treeMeasure, plotMeasure, tree, plot,
 
   plotLocation <- plot[, .(company_plot_number, elevation, latitude, longitude)]
   plotMeasure <- plotLocation[plotMeasure, on = c("company_plot_number")]
+  insectCols <- setdiff(names(insectFlags), c("company_plot_number", "measurement_number"))
+  if (!is.null(insectFlags)) {
+    plotMeasure <- insectFlags[plotMeasure, on = c("company_plot_number", "measurement_number")]
+  }
 
-  headerData <- plotMeasure[, .(MeasureID, OrigPlotID1, measurement_year, longitude, latitude,
-                                elevation, PlotSize, baseYear, baseSA, tree_tagging_limit)]
+  headerData <- plotMeasure[, .SD, .SDcols = c("MeasureID", "OrigPlotID1", "measurement_year", "longitude",
+                                               "latitude", "elevation", "PlotSize", "baseYear", "baseSA",
+                                               "tree_tagging_limit", insectCols)]
 
   treeData <- treeMeasure[, .(MeasureID, OrigPlotID1, tree_number, species, dbh, height)]
 

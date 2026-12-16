@@ -8,6 +8,8 @@ dataPurification_NFIPSP(
   NFIdata,
   codesToExclude = NULL,
   excludeAllObs = TRUE,
+  trackMPB = FALSE,
+  trackSBW = FALSE,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full"
 )
@@ -20,6 +22,13 @@ Default \code{NULL} removes nothing.}
 
 \item{excludeAllObs}{Logical. If \code{TRUE}, trees with these damage codes that later die lose all their
 prior and future observations, not only the flagged one.}
+
+\item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{pctMPB}: the percentage of trees (alive or dead)
+in each measurement with damage agent \code{IB} (bark beetles; NFI does not name mountain
+pine beetle specifically).}
+
+\item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if any tree in the measurement has
+damage agent \code{ID} (defoliators, which include spruce budworm), otherwise 0.}
 
 \item{sppEquiv}{A table providing species name equivalencies between the original PSP species names
 and the final standardized naming format. Default is \code{LandR::sppEquivalencies_CA}.}
