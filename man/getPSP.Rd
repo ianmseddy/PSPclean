@@ -12,7 +12,8 @@ getPSP(
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full",
   codesToExclude = NULL,
-  tidyPlots = TRUE
+  tidyPlots = TRUE,
+  FIAstates = NULL
 )
 }
 \arguments{
@@ -52,6 +53,12 @@ named has no trees removed. Use \code{trackMPB} and \code{trackSBW} to keep the 
 tree gap filling, tree status), so no plot is dropped by them. Useful to list every plot, e.g. to
 extract climate for plots that later quality-control rules may include or exclude.
 Default \code{TRUE}.}
+
+\item{FIAstates}{character vector of two-letter US state abbreviations (e.g. \code{c("WI", "MN")}) whose
+Forest Inventory and Analysis (FIA) plots are added when \code{PSPdataTypes} includes \code{"FIA"} (or \code{"all"};
+with \code{"all"} and no states, FIA is skipped). FIA tree data have a \code{TreePlotSize} column (ha), the area on
+which each tree was sampled; see \code{\link[=dataPurification_FIAPSP]{dataPurification_FIAPSP()}}. It is \code{NA} for the other sources,
+where every tree was sampled on the plot's \code{PlotSize}.}
 }
 \value{
 a list of standardized plot and tree data.tables

@@ -71,7 +71,7 @@ interpolateTreeGaps <- function(Trees) {
                     .(OrigPlotID1, TreeNumber, MeasureID, MeasureYear = i.MeasureYear, yearPrev, dbhPrev,
                       yearNext = x.yearNext, dbhNext)]
     missed[, DBH := dbhPrev + (dbhNext - dbhPrev) * (MeasureYear - yearPrev) / (yearNext - yearPrev)]
-    constant <- unique(Trees[, .SD, .SDcols = intersect(c("OrigPlotID1", "TreeNumber", "PSP", "Species", "source"),
+    constant <- unique(Trees[, .SD, .SDcols = intersect(c("OrigPlotID1", "TreeNumber", "PSP", "Species", "source", "TreePlotSize"),
                                                          names(Trees))])
     missed <- constant[missed[, .(OrigPlotID1, TreeNumber, MeasureID, MeasureYear, DBH)],
                        on = .(OrigPlotID1, TreeNumber), mult = "first"]

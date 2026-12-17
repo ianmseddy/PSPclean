@@ -29,6 +29,11 @@
 #'  tree gap filling, tree status), so no plot is dropped by them. Useful to list every plot, e.g. to
 #'  extract climate for plots that later quality-control rules may include or exclude.
 #'  Default `TRUE`.
+#' @param FIAstates character vector of two-letter US state abbreviations (e.g. `c("WI", "MN")`) whose
+#'  Forest Inventory and Analysis (FIA) plots are added when `PSPdataTypes` includes `"FIA"` (or `"all"`;
+#'  with `"all"` and no states, FIA is skipped). FIA tree data have a `TreePlotSize` column (ha), the area on
+#'  which each tree was sampled; see [dataPurification_FIAPSP()]. It is `NA` for the other sources,
+#'  where every tree was sampled on the plot's `PlotSize`.
 #' @return a list of standardized plot and tree data.tables
 #'
 #' @export
@@ -37,7 +42,8 @@
 #' @importFrom reproducible prepInputs
 getPSP <- function(PSPdataTypes, destinationPath, trackMPB = FALSE, trackSBW = FALSE,
                    sppEquiv = LandR::sppEquivalencies_CA,
-                   sppEquivCol = "Latin_full", codesToExclude = NULL, tidyPlots = TRUE) {
+                   sppEquivCol = "Latin_full", codesToExclude = NULL, tidyPlots = TRUE,
+                   FIAstates = NULL) {
   if (!is.null(codesToExclude)) {
     unknown <- setdiff(names(codesToExclude), c("BC", "AB", "SK", "SKcondition", "NFI", "QC", "NB"))
     if (!is.list(codesToExclude) || is.null(names(codesToExclude)) || length(unknown)) {
@@ -77,8 +83,11 @@ getPSP <- function(PSPdataTypes, destinationPath, trackMPB = FALSE, trackSBW = F
     setnames(PSPmeasure, old = c(sppEquivCol, "Species"), new = c("Species", "PSP"))
 
   } else if (!any(PSPdataTypes %in% "none")) {
-    if (!any(c("BC", "AB", "SK", "NFI", "ON", "QC", "NB", "all") %in% PSPdataTypes)) {
+    if (!any(c("BC", "AB", "SK", "NFI", "ON", "QC", "NB", "FIA", "all") %in% PSPdataTypes)) {
       stop("Please review dataTypes - incorrect value specified")
+    }
+    if ("FIA" %in% PSPdataTypes && !length(FIAstates)) {
+      stop("PSPdataTypes 'FIA' requires FIAstates, e.g. FIAstates = c('WI', 'MN')")
     }
 
     PSPmeasures <- list()
@@ -177,6 +186,13 @@ getPSP <- function(PSPdataTypes, destinationPath, trackMPB = FALSE, trackSBW = F
                                         sppEquivCol = sppEquivCol)
       PSPmeasures[["NFI"]] <- PSPnfi$treeData
       PSPplots[["NFI"]] <- PSPnfi$plotHeaderData
+    }
+
+    if (any(c("FIA", "all") %in% PSPdataTypes) && length(FIAstates)) {
+      PSPfia <- prepInputsFIAPSP(dPath = destinationPath, states = FIAstates)
+      PSPfia <- dataPurification_FIAPSP(PSPfia, sppEquiv = sppEquiv, sppEquivCol = sppEquivCol)
+      PSPmeasures[["FIA"]] <- PSPfia$treeData
+      PSPplots[["FIA"]] <- PSPfia$plotHeaderData
     }
 
     PSPmeasure <- rbindlist(PSPmeasures, fill = TRUE)

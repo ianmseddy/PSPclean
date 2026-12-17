@@ -4,6 +4,7 @@ export(assessTreeNumberConsistency)
 export(classify_tree_status)
 export(dataPurification_ABPSP)
 export(dataPurification_BCPSP)
+export(dataPurification_FIAPSP)
 export(dataPurification_NBPSP)
 export(dataPurification_NFIPSP)
 export(dataPurification_ONPSP)
@@ -16,6 +17,7 @@ export(getPSP)
 export(interpolateTreeGaps)
 export(prepInputsAlbertaPSP)
 export(prepInputsBCPSP)
+export(prepInputsFIAPSP)
 export(prepInputsNBPSP)
 export(prepInputsNFIPSP)
 export(prepInputsOntarioPSP)
@@ -38,6 +40,7 @@ importFrom(data.table,
   fifelse,
   fread,
   fwrite,
+  melt,
   nafill,
   rbindlist,
   set,
