@@ -181,7 +181,7 @@ prepInputsBCPSP <- function(dPath) {
 
   pspBCtree <- getFAIB("faib_tree_detail.csv",
                        select = c("SITE_IDENTIFIER", "CLSTR_ID", "PLOT", "TREE_NO", "SPECIES", "DBH",
-                                  "HEIGHT", "LV_D", "PHF_TREE", paste0("DAM_AGN", c("A", "B", "C", "D", "E"))))
+                                  "HEIGHT", "LV_D", "PHF_TREE", "VISIT_NUMBER", paste0("DAM_AGN", c("A", "B", "C", "D", "E"))))
   pspBCsite <- getFAIB("faib_header.csv")
   pspBCvisit <- getFAIB("faib_sample_byvisit.csv")
   pspBCplot <- getFAIB("faib_plot_header.csv")

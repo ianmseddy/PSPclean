@@ -118,3 +118,18 @@ test_that("getPSP() rejects codesToExclude it cannot use, before downloading", {
     getPSP("BC", tempdir(), codesToExclude = list("IBM"))
   })
 })
+
+test_that("BC download feeds dataPurification_BCPSP() with trackMPB = TRUE", {
+  skip_on_cran()
+  skip_if_offline("www.for.gov.bc.ca")
+  dPath <- file.path(tempdir(), "bcpsp")
+  dir.create(dPath, showWarnings = FALSE)
+  raw <- prepInputsBCPSP(dPath)
+  expect_true("VISIT_NUMBER" %in% names(raw$treeDataRaw))
+  out <- dataPurification_BCPSP(
+    treeDataRaw = raw$treeDataRaw, siteHeaderRaw = raw$siteHeaderRaw,
+    visitHeaderRaw = raw$visitHeaderRaw, plotHeaderRaw = raw$plotHeaderRaw,
+    damageAgentCodes = raw$pspBCdamageAgentCodes, trackMPB = TRUE
+  )
+  expect_true("baMPB" %in% names(out$plotHeaderData))
+})
