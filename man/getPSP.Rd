@@ -30,11 +30,11 @@ flag is the mountain pine beetle code in BC (\code{IBM}) and AB (cause 3). SK an
 in general, so they are not tracked. It is \code{NA} for the other sources, which do not record it.}
 
 \item{trackSBW}{if \code{TRUE}, adds the plot column \code{SBW} to the plot data: 1 if the plot measurement has
-spruce budworm, otherwise 0. In BC (\code{IDB}, \code{IDE}, \code{IDH}, \code{IDW}) and AB (cause 1) it is 1 if any tree is
-flagged. In NFI it is 1 if any tree is flagged with defoliators (\code{ID}). In NB it is 1 if any tree has a
-defoliation class of 3 to 5 (41 to 100\%) in \code{curpct} or \code{cumpct}. In QC it is the plot-level
-epidemic label (light epidemic \code{PERTURB} \code{"EL"} or severe epidemic \code{ORIGINE} \code{"ES"}), as QC does not
-record the affected trees. It is \code{NA} for the other sources.}
+spruce budworm, otherwise 0. In NB it is
+1 if any tree has a current defoliation class of 3 to 5 (41 to 100\%) in \code{curpct}. In QC it is the
+plot-level epidemic label (light epidemic \code{PERTURB} \code{"EL"} or severe epidemic \code{ORIGINE} \code{"ES"}), as QC
+does not record the affected trees. It is \code{NA} for the other sources, including BC, AB and NFI, which
+do not record budworm specifically.}
 
 \item{sppEquiv}{species equivalencies table.}
 

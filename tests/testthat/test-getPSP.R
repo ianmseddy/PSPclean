@@ -65,13 +65,13 @@ test_that("getPSP() passes trackMPB and trackSBW to the sources that record them
     tryCatch(getPSP(source, tempdir(), ...), psp_track = function(cnd) unlist(cnd[c("trackMPB", "trackSBW")]))
   }
   for (source in c("BC", "AB")) {
-    expect_identical(trackFor(source, trackMPB = TRUE, trackSBW = TRUE), c(trackMPB = TRUE, trackSBW = TRUE),
-                     info = source)
-    expect_identical(trackFor(source), c(trackMPB = FALSE, trackSBW = FALSE), info = source)
+    expect_identical(trackFor(source, trackMPB = TRUE, trackSBW = TRUE), c(trackMPB = TRUE), info = source)
+    expect_identical(trackFor(source), c(trackMPB = FALSE), info = source)
   }
-  for (source in c("NFI", "QC", "NB")) {
+  for (source in c("QC", "NB")) {
     expect_identical(trackFor(source, trackMPB = TRUE, trackSBW = TRUE), c(trackSBW = TRUE), info = source)
   }
+  expect_null(trackFor("NFI", trackMPB = TRUE, trackSBW = TRUE))
   expect_null(trackFor("SK", trackMPB = TRUE, trackSBW = TRUE))
 })
 

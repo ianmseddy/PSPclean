@@ -9,8 +9,6 @@
 #'                       Default `NULL` removes nothing.
 #' @param excludeAllObs Logical. If `TRUE`, trees with these damage codes that later die lose all their
 #'                       prior and future observations, not only the flagged one.
-#' @param trackSBW Logical. If `TRUE`, adds the plot column `SBW`: 1 if any tree in the measurement has
-#'                 damage agent `ID` (defoliators, which include spruce budworm), otherwise 0.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
 #'                 and the final standardized naming format. Default is `LandR::sppEquivalencies_CA`.
 #' @param sppEquivCol Character string. The column in `sppEquiv` that contains the standardized species names.
@@ -21,9 +19,8 @@
 #' @export
 #' @importFrom data.table copy setkey set
 
-dataPurification_NFIPSP <- function(NFIdata, codesToExclude = NULL, excludeAllObs = TRUE,
-                                    trackSBW = FALSE,
-                                    sppEquiv = LandR::sppEquivalencies_CA,
+dataPurification_NFIPSP <- function(NFIdata, codesToExclude = NULL, excludeAllObs = TRUE
+                                    , sppEquiv = LandR::sppEquivalencies_CA,
                                       sppEquivCol = "Latin_full") {
 
   lgptreeRaw <- copy(NFIdata[["pspTreeMeasure"]])
@@ -48,24 +45,6 @@ dataPurification_NFIPSP <- function(NFIdata, codesToExclude = NULL, excludeAllOb
     nfi_plot, year, meas_num, tree_num, lgtree_genus, lgtree_species,
     lgtree_status, dbh, height
   )][nfi_plot %in% unique(lgpHeader$nfi_plot), ]
-  # insect tracking uses tree records before dead trees are dropped; a dead tree counts once (see countedTreeRecords())
-  insectFlags <- NULL
-  if (trackSBW) {
-    # ID = defoliators (includes spruce budworm)
-    damagedTrees <- function(code) unique(treeDamage[damage_agent %in% code, .(nfi_plot, meas_num, tree_num)])
-    allTrees <- lgptreeRaw[nfi_plot %in% unique(lgpHeader$nfi_plot),
-                           .(nfi_plot, year, meas_num, tree_num, lgtree_status)]
-    isFlagged <- function(code) {
-      flagged <- damagedTrees(code)[, flagged := TRUE]
-      flagged[allTrees, on = c("nfi_plot", "meas_num", "tree_num")]$flagged
-    }
-    insectFlags <- trackInsectFlags(allTrees[, .(OrigPlotID1 = nfi_plot, MeasureYear = year)],
-                                    by = c("OrigPlotID1", "MeasureYear"),
-                                    isSBW = isFlagged("ID"),
-                                    counted = countedTreeRecords(
-                                      paste(allTrees$nfi_plot, allTrees$tree_num), allTrees$meas_num,
-                                      allTrees$lgtree_status %in% c("DS", "M")))
-  }
   # DS = dead standing, M = Missing Data
   deadTrees <- unique(treeData[lgtree_status == "DS", .(nfi_plot, tree_num)])
   treeData <- treeData[lgtree_status != "DS" & lgtree_status != "M", ][, lgtree_status := NULL]
@@ -105,20 +84,15 @@ dataPurification_NFIPSP <- function(NFIdata, codesToExclude = NULL, excludeAllOb
   lgpHeader <- setkey(lgpHeader, OrigPlotID1)[setkey(newheader, OrigPlotID1), nomatch = 0]
   lgpHeader <- setkey(lgpHeader, OrigPlotID1)
   lgpHeader <- lgpHeader[newheader, on = c("OrigPlotID1", "MeasureID")]
-  if (!is.null(insectFlags)) {
-    lgpHeader <- insectFlags[lgpHeader, on = c("OrigPlotID1", "MeasureYear")]
-  }
 
   treeData <- treeData[, .(
     MeasureID, OrigPlotID1, MeasureYear,
     TreeNumber, Genus, Species, DBH, Height
   )]
-  lgpHeader <- lgpHeader[, .SD, .SDcols = c("MeasureID", "OrigPlotID1", "MeasureYear", "Zone", "Easting",
-                                            "Northing", "Elevation", "PlotSize", "baseYear", "baseSA",
-                                            setdiff(names(insectFlags), c("OrigPlotID1", "MeasureYear")))]
-  lgpHeader[, c("Longitude", "Latitude") := NA]
-  setcolorder(lgpHeader, c("MeasureID", "OrigPlotID1", "MeasureYear", "Longitude", "Latitude", "Zone",
-                           "Easting", "Northing", "Elevation", "PlotSize", "baseYear", "baseSA"))
+  lgpHeader <- lgpHeader[, .(MeasureID, OrigPlotID1, MeasureYear,
+                             Longitude = NA, Latitude = NA, Zone,
+                             Easting, Northing, Elevation, PlotSize, baseYear, baseSA
+  )]
 
   treeData[, SpeciesCode := paste0(Genus, "_", Species)]
 

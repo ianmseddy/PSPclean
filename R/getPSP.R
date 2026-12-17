@@ -11,11 +11,11 @@
 #' flag is the mountain pine beetle code in BC (`IBM`) and AB (cause 3). SK and NFI only record bark beetles
 #' in general, so they are not tracked. It is `NA` for the other sources, which do not record it.
 #' @param trackSBW if `TRUE`, adds the plot column `SBW` to the plot data: 1 if the plot measurement has
-#' spruce budworm, otherwise 0. In BC (`IDB`, `IDE`, `IDH`, `IDW`) and AB (cause 1) it is 1 if any tree is
-#' flagged. In NFI it is 1 if any tree is flagged with defoliators (`ID`). In NB it is 1 if any tree has a
-#' defoliation class of 3 to 5 (41 to 100%) in `curpct` or `cumpct`. In QC it is the plot-level
-#' epidemic label (light epidemic `PERTURB` `"EL"` or severe epidemic `ORIGINE` `"ES"`), as QC does not
-#' record the affected trees. It is `NA` for the other sources.
+#' spruce budworm, otherwise 0. In NB it is
+#' 1 if any tree has a current defoliation class of 3 to 5 (41 to 100%) in `curpct`. In QC it is the
+#' plot-level epidemic label (light epidemic `PERTURB` `"EL"` or severe epidemic `ORIGINE` `"ES"`), as QC
+#' does not record the affected trees. It is `NA` for the other sources, including BC, AB and NFI, which
+#' do not record budworm specifically.
 #' @param sppEquiv species equivalencies table.
 #' @param sppEquivCol Character string. The column in `sppEquiv` that contains the standardized
 #'  name of each species. The default is `"Latin_full"`. It is recommended not to change this as
@@ -94,7 +94,6 @@ getPSP <- function(PSPdataTypes, destinationPath, trackMPB = FALSE, trackSBW = F
                                       damageAgentCodes = PSPbc$pspBCdamageAgentCodes,
                                       codesToExclude = BCexclude,
                                       trackMPB = trackMPB,
-                                      trackSBW = trackSBW,
                                       sppEquiv = sppEquiv,
                                       sppEquivCol = sppEquivCol)
 
@@ -111,7 +110,6 @@ getPSP <- function(PSPdataTypes, destinationPath, trackMPB = FALSE, trackSBW = F
                                       plot = PSPab$pspABplot,
                                       codesToExclude = ABexclude,
                                       trackMPB = trackMPB,
-                                      trackSBW = trackSBW,
                                       sppEquiv = sppEquiv,
                                       sppEquivCol = sppEquivCol)
       ## TODO: confirm if they really didn't record species on 11K trees
@@ -175,7 +173,6 @@ getPSP <- function(PSPdataTypes, destinationPath, trackMPB = FALSE, trackSBW = F
       NFIexclude <- damageCodesToExclude("NFI", codesToExclude)
       PSPnfi <- prepInputsNFIPSP(dPath = destinationPath)
       PSPnfi <- dataPurification_NFIPSP(PSPnfi, codesToExclude = NFIexclude,
-                                        trackSBW = trackSBW,
                                         sppEquiv = sppEquiv,
                                         sppEquivCol = sppEquivCol)
       PSPmeasures[["NFI"]] <- PSPnfi$treeData

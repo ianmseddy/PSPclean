@@ -10,7 +10,7 @@
 #' @param excludeAllObs Logical. If `TRUE`, a tree recorded with one of the `codesToExclude` is removed
 #'                       from every measurement, not only the flagged one.
 #' @param trackSBW Logical. If `TRUE`, adds the plot column `SBW`: 1 if any tree in the measurement has a
-#'                 defoliation class of 3 to 5 (41 to 100% defoliated) in `curpct` or `cumpct`, otherwise 0.
+#'                 current defoliation class of 3 to 5 (41 to 100% defoliated) in `curpct`, otherwise 0.
 #'                 Trees are not removed.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
 #'                 and the final standardized naming format. Default is `LandR::sppEquivalencies_CA`.
@@ -38,10 +38,10 @@ dataPurification_NBPSP <- function(NB_PSP_Data,
   # Remove bad measurements
   PSP_PLOTS_YR <- PSP_PLOTS_YR[!RemeasID %in% "10405_4"]
   PSP_TREE_YIMO <- PSP_TREE_YIMO[!RemeasID %in% "10405_4"]
-  # defoliation classes 3-5 (41-100%) in the current or cumulative field, on any tree; a dead tree counts once (see countedTreeRecords())
+  # current defoliation (curpct) classes 3-5 (41-100%) on any tree; a dead tree counts once (see countedTreeRecords())
   insectFlags <- NULL
   if (trackSBW) {
-    defoliated <- as.integer(PSP_TREE_YIMO$curpct) %in% 3:5 | as.integer(PSP_TREE_YIMO$cumpct) %in% 3:5
+    defoliated <- as.integer(PSP_TREE_YIMO$curpct) %in% 3:5
     insectFlags <- trackInsectFlags(PSP_TREE_YIMO[, .(MeasureID = RemeasID)], by = "MeasureID",
                                     isSBW = defoliated,
                                     counted = countedTreeRecords(

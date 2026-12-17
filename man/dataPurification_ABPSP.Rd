@@ -12,7 +12,6 @@ dataPurification_ABPSP(
   codesToExclude = 3,
   excludeAllObs = TRUE,
   trackMPB = FALSE,
-  trackSBW = FALSE,
   areaDiffThresh = 0.95,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full"
@@ -36,9 +35,6 @@ codes in \code{codesToExclude} are removed.}
 \item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{baMPB}: the basal area (m2/ha) of trees killed by
 mountain pine beetle (cause 3 recorded) that are first recorded dead in the measurement.
 0 in the first measurement.}
-
-\item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if any tree in the measurement has
-spruce budworm (cause 1) recorded, otherwise 0.}
 
 \item{areaDiffThresh}{Numeric. Threshold for plot size discrepancy below which plots
 are assigned a new ID. Expressed as \code{min(PlotSize)/max(PlotSize)}.}

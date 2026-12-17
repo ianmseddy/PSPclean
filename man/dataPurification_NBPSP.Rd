@@ -29,7 +29,7 @@ removed on their own. The default \code{NULL} removes nothing more.}
 from every measurement, not only the flagged one.}
 
 \item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if any tree in the measurement has a
-defoliation class of 3 to 5 (41 to 100\% defoliated) in \code{curpct} or \code{cumpct}, otherwise 0.
+current defoliation class of 3 to 5 (41 to 100\% defoliated) in \code{curpct}, otherwise 0.
 Trees are not removed.}
 }
 \value{

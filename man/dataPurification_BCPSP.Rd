@@ -13,7 +13,6 @@ dataPurification_BCPSP(
   codesToExclude = "IBM",
   excludeAllObs = TRUE,
   trackMPB = FALSE,
-  trackSBW = FALSE,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full"
 )
@@ -37,9 +36,6 @@ in \code{codesToExclude} are removed. Default is \code{TRUE}.}
 \item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{baMPB}: the basal area (m2/ha) of trees killed by
 mountain pine beetle (code \code{IBM}) that are first recorded dead in the measurement.
 0 in the first measurement.}
-
-\item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if any tree in the measurement is flagged
-with a spruce budworm code (\code{IDB}, \code{IDE}, \code{IDH}, \code{IDW}), otherwise 0.}
 
 \item{sppEquiv}{A table providing species name equivalencies between the original PSP species names
 and the final standardized naming format. Default is \code{LandR::sppEquivalencies_CA}.}
