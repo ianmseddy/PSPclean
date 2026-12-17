@@ -9,6 +9,9 @@
 #'                       removed on their own. The default `NULL` removes nothing more.
 #' @param excludeAllObs Logical. If `TRUE`, a tree recorded with one of the `codesToExclude` is removed
 #'                       from every measurement, not only the flagged one.
+#' @param trackSBW Logical. If `TRUE`, adds the plot column `SBW`: 1 if any tree in the measurement has a
+#'                 defoliation class of 3 to 5 (41 to 100% defoliated) in `curpct` or `cumpct`, otherwise 0.
+#'                 Trees are not removed.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
 #'                 and the final standardized naming format. Default is `LandR::sppEquivalencies_CA`.
 #' @param sppEquivCol Character string. The column in `sppEquiv` that contains the standardized species names.
@@ -22,7 +25,7 @@
 dataPurification_NBPSP <- function(NB_PSP_Data,
                                    sppEquiv = LandR::sppEquivalencies_CA,
                                    sppEquivCol = "Latin_full", codesToExclude = NULL,
-                                   excludeAllObs = TRUE) {
+                                   excludeAllObs = TRUE, trackSBW = FALSE) {
 
   PSP_PLOTS <- NB_PSP_Data[["PSP_PLOTS"]]
   PSP_PLOTS_YR <- NB_PSP_Data[["PSP_PLOTS_YR"]]
@@ -35,6 +38,16 @@ dataPurification_NBPSP <- function(NB_PSP_Data,
   # Remove bad measurements
   PSP_PLOTS_YR <- PSP_PLOTS_YR[!RemeasID %in% "10405_4"]
   PSP_TREE_YIMO <- PSP_TREE_YIMO[!RemeasID %in% "10405_4"]
+  # defoliation classes 3-5 (41-100%) in the current or cumulative field, on any tree; a dead tree counts once (see countedTreeRecords())
+  insectFlags <- NULL
+  if (trackSBW) {
+    defoliated <- as.integer(PSP_TREE_YIMO$curpct) %in% 3:5 | as.integer(PSP_TREE_YIMO$cumpct) %in% 3:5
+    insectFlags <- trackInsectFlags(PSP_TREE_YIMO[, .(MeasureID = RemeasID)], by = "MeasureID",
+                                    isSBW = defoliated,
+                                    counted = countedTreeRecords(
+                                      paste(PSP_TREE_YIMO$Plot, PSP_TREE_YIMO$treenum), PSP_TREE_YIMO$MeasNum,
+                                      PSP_TREE_YIMO$cause %in% 1:9))
+  }
   if (!is.null(codesToExclude)) {
     flagged <- unique(PSP_TREE_YIMO[cause %in% codesToExclude, .(Plot, treenum)])
     message("removing ", nrow(flagged), " trees in NB due to damage causes")
@@ -137,6 +150,10 @@ dataPurification_NBPSP <- function(NB_PSP_Data,
 
   plotCols <- c("MeasureID", "OrigPlotID1", "MeasureYear", "Longitude",
                 "Latitude", "PlotSize", "baseYear", "baseSA")
+  if (!is.null(insectFlags)) {
+    PSP_PLOTS <- insectFlags[PSP_PLOTS, on = "MeasureID"]
+    plotCols <- c(plotCols, "SBW")
+  }
   PSP_PLOTS <- PSP_PLOTS[, .SD, .SDcol = plotCols]
 
   PSP_TREE_YIMO <- PSP_TREE_YIMO[, .(

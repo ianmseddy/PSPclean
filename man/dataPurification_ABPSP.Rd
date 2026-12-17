@@ -33,8 +33,9 @@ dataPurification_ABPSP(
 \item{excludeAllObs}{Logical. If \code{TRUE}, all prior and future observations of trees with
 codes in \code{codesToExclude} are removed.}
 
-\item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{pctMPB}: the percentage of trees (alive or dead)
-in each measurement with mountain pine beetle (cause 3) recorded.}
+\item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{baMPB}: the basal area (m2/ha) of trees killed by
+mountain pine beetle (cause 3 recorded) that are first recorded dead in the measurement.
+0 in the first measurement.}
 
 \item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if any tree in the measurement has
 spruce budworm (cause 1) recorded, otherwise 0.}

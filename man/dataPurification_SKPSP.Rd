@@ -12,7 +12,6 @@ dataPurification_SKPSP(
   codesToExclude = NULL,
   excludeAllObs = TRUE,
   conditionCodesToExclude = NULL,
-  trackMPB = FALSE,
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full"
 )
@@ -37,10 +36,6 @@ codes in \code{codesToExclude} are removed.}
 \item{conditionCodesToExclude}{Vector of tree condition codes (\code{CONDITION_CODE1} to \code{CONDITION_CODE3}).
 A tree recorded with one of them at any measurement that later dies is removed from all
 measurements, including those before it was recorded. For insects: Bark Beetles = 9.}
-
-\item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{pctMPB}: the percentage of trees (alive or dead)
-in each measurement with condition code 9 (bark beetles). SK does not name mountain
-pine beetle specifically.}
 
 \item{sppEquiv}{A table providing species name equivalencies between the original PSP species names
 and the final standardized naming format. Default is \code{LandR::sppEquivalencies_CA}.}

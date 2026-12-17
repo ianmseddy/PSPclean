@@ -21,14 +21,18 @@ Use \code{"all"} to get all available sources, and \code{"dummy"} for freely ava
 
 \item{destinationPath}{destination folder for downloaded objects}
 
-\item{trackMPB}{if \code{TRUE}, adds the plot column \code{pctMPB} to the plot data: the percentage of trees in each
-plot measurement, alive or dead, flagged as affected by mountain pine beetle. Trees are not removed. The
-flag is the mountain pine beetle code in BC (\code{IBM}) and AB (cause 3), and bark beetles in general in
-SK (condition code 9) and NFI (\code{IB}). It is \code{NA} for the other sources, which do not record it.}
+\item{trackMPB}{if \code{TRUE}, adds the plot column \code{baMPB} to the plot data: the basal area (m2/ha) of trees
+killed by mountain pine beetle. A tree is counted once, in the first measurement that records it dead, and
+only if it was recorded alive in an earlier measurement, so \code{baMPB} is 0 in a plot's first measurement. Its
+diameter is the one recorded at death, or at the last measurement that has one. A tree counts if it is
+flagged at or before its death. Trees are not removed. The
+flag is the mountain pine beetle code in BC (\code{IBM}) and AB (cause 3). SK and NFI only record bark beetles
+in general, so they are not tracked. It is \code{NA} for the other sources, which do not record it.}
 
 \item{trackSBW}{if \code{TRUE}, adds the plot column \code{SBW} to the plot data: 1 if the plot measurement has
 spruce budworm, otherwise 0. In BC (\code{IDB}, \code{IDE}, \code{IDH}, \code{IDW}) and AB (cause 1) it is 1 if any tree is
-flagged. In NFI it is 1 if any tree is flagged with defoliators (\code{ID}). In QC it is the plot-level
+flagged. In NFI it is 1 if any tree is flagged with defoliators (\code{ID}). In NB it is 1 if any tree has a
+defoliation class of 3 to 5 (41 to 100\%) in \code{curpct} or \code{cumpct}. In QC it is the plot-level
 epidemic label (light epidemic \code{PERTURB} \code{"EL"} or severe epidemic \code{ORIGINE} \code{"ES"}), as QC does not
 record the affected trees. It is \code{NA} for the other sources.}
 

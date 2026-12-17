@@ -34,8 +34,9 @@ dataPurification_BCPSP(
 \item{excludeAllObs}{Logical. If \code{TRUE}, all prior and future observations of a tree with a damage code
 in \code{codesToExclude} are removed. Default is \code{TRUE}.}
 
-\item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{pctMPB}: the percentage of trees (alive or dead)
-in each measurement flagged with the mountain pine beetle code \code{IBM}.}
+\item{trackMPB}{Logical. If \code{TRUE}, adds the plot column \code{baMPB}: the basal area (m2/ha) of trees killed by
+mountain pine beetle (code \code{IBM}) that are first recorded dead in the measurement.
+0 in the first measurement.}
 
 \item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if any tree in the measurement is flagged
 with a spruce budworm code (\code{IDB}, \code{IDE}, \code{IDH}, \code{IDW}), otherwise 0.}

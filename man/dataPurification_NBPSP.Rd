@@ -9,7 +9,8 @@ dataPurification_NBPSP(
   sppEquiv = LandR::sppEquivalencies_CA,
   sppEquivCol = "Latin_full",
   codesToExclude = NULL,
-  excludeAllObs = TRUE
+  excludeAllObs = TRUE,
+  trackSBW = FALSE
 )
 }
 \arguments{
@@ -26,6 +27,10 @@ removed on their own. The default \code{NULL} removes nothing more.}
 
 \item{excludeAllObs}{Logical. If \code{TRUE}, a tree recorded with one of the \code{codesToExclude} is removed
 from every measurement, not only the flagged one.}
+
+\item{trackSBW}{Logical. If \code{TRUE}, adds the plot column \code{SBW}: 1 if any tree in the measurement has a
+defoliation class of 3 to 5 (41 to 100\% defoliated) in \code{curpct} or \code{cumpct}, otherwise 0.
+Trees are not removed.}
 }
 \value{
 A list containing standardized \code{plotData} and \code{treeData} as \code{data.table}s.

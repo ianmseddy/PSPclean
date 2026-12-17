@@ -12,8 +12,9 @@
 #'                       (see GOA PSP Manual). Measurements with these codes will be removed.
 #' @param excludeAllObs Logical. If `TRUE`, all prior and future observations of trees with
 #'                       codes in `codesToExclude` are removed.
-#' @param trackMPB Logical. If `TRUE`, adds the plot column `pctMPB`: the percentage of trees (alive or dead)
-#'                 in each measurement with mountain pine beetle (cause 3) recorded.
+#' @param trackMPB Logical. If `TRUE`, adds the plot column `baMPB`: the basal area (m2/ha) of trees killed by
+#'                 mountain pine beetle (cause 3 recorded) that are first recorded dead in the measurement.
+#'                 0 in the first measurement.
 #' @param trackSBW Logical. If `TRUE`, adds the plot column `SBW`: 1 if any tree in the measurement has
 #'                 spruce budworm (cause 1) recorded, otherwise 0.
 #' @param areaDiffThresh Numeric. Threshold for plot size discrepancy below which plots
@@ -116,14 +117,25 @@ dataPurification_ABPSP <- function(treeMeasure, plotMeasure, tree, plot,
 
   treeMeasure <- treeMeasure[company_plot_number %in% plotMeasure$company_plot_number]
 
-  # insect tracking uses every tree, dead or alive, before dead trees are dropped
+  # insect tracking uses every tree record before dead trees are dropped
   insectFlags <- NULL
   if (trackMPB || trackSBW) {
     hasCause <- function(code) treeMeasure$cause1 %in% code | treeMeasure$cause2 %in% code |
       treeMeasure$cause3 %in% code
+    deadCodes <- c(1, 2, 13, 14) # standing dead, dead down, cut down, missing
+    isDead <- treeMeasure$condition_code1 %in% deadCodes | treeMeasure$condition_code2 %in% deadCodes |
+      treeMeasure$condition_code3 %in% deadCodes
+    treeKey <- paste(treeMeasure$company_plot_number, treeMeasure$tree_number)
+    mpbBA <- if (trackMPB) {
+      deathBasalArea(treeKey, treeMeasure$measurement_number, isDead, treeMeasure$dbh, hasCause(3))
+    }
+    plotArea <- plotMeasure[, .(company_plot_number, measurement_number, areaHa = tree_plot_area / 10000)]
     insectFlags <- trackInsectFlags(treeMeasure, by = c("company_plot_number", "measurement_number"),
-                                    isMPB = if (trackMPB) hasCause(3),
-                                    isSBW = if (trackSBW) hasCause(1))
+                                    mpbBA = mpbBA,
+                                    area = plotArea[treeMeasure, on = c("company_plot_number", "measurement_number"),
+                                                    mult = "first"]$areaHa,
+                                    isSBW = if (trackSBW) hasCause(1),
+                                    counted = countedTreeRecords(treeKey, treeMeasure$measurement_number, isDead))
   }
 
   # Previously we removed trees with followign classes: these are Dead Tree Standing, Dead and Down, MPB, and Spruce Beetle

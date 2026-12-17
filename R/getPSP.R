@@ -3,13 +3,17 @@
 #' @param PSPdataTypes character vector of PSP data sources - e.g. `c("BC", "SK)"`
 #' Use `"all"` to get all available sources, and `"dummy"` for freely available data
 #' @param destinationPath destination folder for downloaded objects
-#' @param trackMPB if `TRUE`, adds the plot column `pctMPB` to the plot data: the percentage of trees in each
-#' plot measurement, alive or dead, flagged as affected by mountain pine beetle. Trees are not removed. The
-#' flag is the mountain pine beetle code in BC (`IBM`) and AB (cause 3), and bark beetles in general in
-#' SK (condition code 9) and NFI (`IB`). It is `NA` for the other sources, which do not record it.
+#' @param trackMPB if `TRUE`, adds the plot column `baMPB` to the plot data: the basal area (m2/ha) of trees
+#' killed by mountain pine beetle. A tree is counted once, in the first measurement that records it dead, and
+#' only if it was recorded alive in an earlier measurement, so `baMPB` is 0 in a plot's first measurement. Its
+#' diameter is the one recorded at death, or at the last measurement that has one. A tree counts if it is
+#' flagged at or before its death. Trees are not removed. The
+#' flag is the mountain pine beetle code in BC (`IBM`) and AB (cause 3). SK and NFI only record bark beetles
+#' in general, so they are not tracked. It is `NA` for the other sources, which do not record it.
 #' @param trackSBW if `TRUE`, adds the plot column `SBW` to the plot data: 1 if the plot measurement has
 #' spruce budworm, otherwise 0. In BC (`IDB`, `IDE`, `IDH`, `IDW`) and AB (cause 1) it is 1 if any tree is
-#' flagged. In NFI it is 1 if any tree is flagged with defoliators (`ID`). In QC it is the plot-level
+#' flagged. In NFI it is 1 if any tree is flagged with defoliators (`ID`). In NB it is 1 if any tree has a
+#' defoliation class of 3 to 5 (41 to 100%) in `curpct` or `cumpct`. In QC it is the plot-level
 #' epidemic label (light epidemic `PERTURB` `"EL"` or severe epidemic `ORIGINE` `"ES"`), as QC does not
 #' record the affected trees. It is `NA` for the other sources.
 #' @param sppEquiv species equivalencies table.
@@ -123,7 +127,6 @@ getPSP <- function(PSPdataTypes, destinationPath, trackMPB = FALSE, trackSBW = F
                                       treeDataRaw = PSPsk$treeDataRaw,
                                       codesToExclude = damageCodesToExclude("SK", codesToExclude),
                                       conditionCodesToExclude = damageCodesToExclude("SKcondition", codesToExclude),
-                                      trackMPB = trackMPB,
                                       sppEquiv = sppEquiv,
                                       sppEquivCol = sppEquivCol)
       PSPmeasures[["SK"]] <- PSPsk$treeData
@@ -151,7 +154,8 @@ getPSP <- function(PSPdataTypes, destinationPath, trackMPB = FALSE, trackSBW = F
       ## the latin is used to translate species into common names for the biomass equations
       PSPnb <- dataPurification_NBPSP(PSPnb, sppEquiv = sppEquiv,
                                       sppEquivCol = sppEquivCol,
-                                      codesToExclude = damageCodesToExclude("NB", codesToExclude))
+                                      codesToExclude = damageCodesToExclude("NB", codesToExclude),
+                                      trackSBW = trackSBW)
       PSPmeasures[["NB"]] <- PSPnb$treeData
       PSPplots[["NB"]] <- PSPnb$plotHeaderData
     }
@@ -171,7 +175,7 @@ getPSP <- function(PSPdataTypes, destinationPath, trackMPB = FALSE, trackSBW = F
       NFIexclude <- damageCodesToExclude("NFI", codesToExclude)
       PSPnfi <- prepInputsNFIPSP(dPath = destinationPath)
       PSPnfi <- dataPurification_NFIPSP(PSPnfi, codesToExclude = NFIexclude,
-                                        trackMPB = trackMPB, trackSBW = trackSBW,
+                                        trackSBW = trackSBW,
                                         sppEquiv = sppEquiv,
                                         sppEquivCol = sppEquivCol)
       PSPmeasures[["NFI"]] <- PSPnfi$treeData

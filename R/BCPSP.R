@@ -26,8 +26,9 @@ globalVariables(c(
 #' @param codesToExclude A character vector of damage agent codes to exclude from measurements.
 #' @param excludeAllObs Logical. If `TRUE`, all prior and future observations of a tree with a damage code
 #'                       in `codesToExclude` are removed. Default is `TRUE`.
-#' @param trackMPB Logical. If `TRUE`, adds the plot column `pctMPB`: the percentage of trees (alive or dead)
-#'                 in each measurement flagged with the mountain pine beetle code `IBM`.
+#' @param trackMPB Logical. If `TRUE`, adds the plot column `baMPB`: the basal area (m2/ha) of trees killed by
+#'                 mountain pine beetle (code `IBM`) that are first recorded dead in the measurement.
+#'                 0 in the first measurement.
 #' @param trackSBW Logical. If `TRUE`, adds the plot column `SBW`: 1 if any tree in the measurement is flagged
 #'                 with a spruce budworm code (`IDB`, `IDE`, `IDH`, `IDW`), otherwise 0.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
@@ -81,14 +82,21 @@ dataPurification_BCPSP <- function(treeDataRaw, siteHeaderRaw, visitHeaderRaw, p
   # filtering damage codes - must remove tree from every measurement. This is done before keeping live
   # trees only, so that a tree recorded as dead of an excluded cause loses its earlier live measurements
   damCols <- paste0("DAM_AGN", c("A", "B", "C", "D", "E"))
-  # insect tracking uses every main-plot tree, dead or alive, before dead trees are dropped
+  # insect tracking uses main-plot tree records before dead trees are dropped
   insectFlags <- NULL
   if (trackMPB || trackSBW) {
     hasAgent <- function(codes) Reduce(`|`, lapply(damCols, function(x) treeData[[x]] %in% codes))
     mainPlot <- (abs(treeData$PHF_TREE / treeData$BLOWUP_MAIN - 1) < 0.001) %in% TRUE
-    insectFlags <- trackInsectFlags(treeData[mainPlot], by = "CLSTR_ID",
-                                    isMPB = if (trackMPB) hasAgent("IBM")[mainPlot],
-                                    isSBW = if (trackSBW) hasAgent(c("IDB", "IDE", "IDH", "IDW"))[mainPlot])
+    treeKey <- paste(treeData$SITE_IDENTIFIER, treeData$PLOT, treeData$TREE_NO)[mainPlot]
+    isDead <- treeData$LV_D[mainPlot] == "D"
+    mpbBA <- if (trackMPB) {
+      deathBasalArea(treeKey, treeData$VISIT_NUMBER[mainPlot], isDead, treeData$DBH[mainPlot],
+                     hasAgent("IBM")[mainPlot])
+    }
+    insectFlags <- trackInsectFlags(treeData[mainPlot], by = "CLSTR_ID", mpbBA = mpbBA,
+                                    area = plotSize$PlotSize[match(treeData$CLSTR_ID[mainPlot], plotSize$CLSTR_ID)],
+                                    isSBW = if (trackSBW) hasAgent(c("IDB", "IDE", "IDH", "IDW"))[mainPlot],
+                                    counted = countedTreeRecords(treeKey, treeData$VISIT_NUMBER[mainPlot], isDead))
   }
   if (!is.null(codesToExclude)) {
     damAgents <- damageAgentCodes[`Damage Agent Code` %in% codesToExclude, ]$Definition

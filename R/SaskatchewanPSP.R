@@ -15,9 +15,6 @@
 #' @param conditionCodesToExclude Vector of tree condition codes (`CONDITION_CODE1` to `CONDITION_CODE3`).
 #'                       A tree recorded with one of them at any measurement that later dies is removed from all
 #'                       measurements, including those before it was recorded. For insects: Bark Beetles = 9.
-#' @param trackMPB Logical. If `TRUE`, adds the plot column `pctMPB`: the percentage of trees (alive or dead)
-#'                 in each measurement with condition code 9 (bark beetles). SK does not name mountain
-#'                 pine beetle specifically.
 #' @param excludeAllObs Logical. If `TRUE`, all prior and future observations of trees with
 #'                       codes in `codesToExclude` are removed.
 #' @param sppEquiv A table providing species name equivalencies between the original PSP species names
@@ -32,7 +29,7 @@
 
 dataPurification_SKPSP <- function(SADataRaw, plotHeaderRaw, measureHeaderRaw,
                                    treeDataRaw, codesToExclude = NULL, excludeAllObs = TRUE
-                                   , conditionCodesToExclude = NULL, trackMPB = FALSE,
+                                   , conditionCodesToExclude = NULL,
                                    sppEquiv = LandR::sppEquivalencies_CA,
                                    sppEquivCol = "Latin_full") {
 
@@ -85,16 +82,6 @@ dataPurification_SKPSP <- function(SADataRaw, plotHeaderRaw, measureHeaderRaw,
     HEIGHT, TREE_STATUS, CONDITION_CODE1,
     CONDITION_CODE2, CONDITION_CODE3, MORTALITY
   )]
-
-  # insect tracking uses every tree, dead or alive, before dead trees are dropped
-  insectFlags <- NULL
-  if (trackMPB) {
-    # condition code 9 is bark beetles (not specific to mountain pine beetle)
-    hasBeetle <- treeDataRaw$CONDITION_CODE1 %in% 9 | treeDataRaw$CONDITION_CODE2 %in% 9 |
-      treeDataRaw$CONDITION_CODE3 %in% 9
-    insectFlags <- trackInsectFlags(treeDataRaw[, .(OrigPlotID1 = PLOT_ID, MeasureYear = YEAR)],
-                                    by = c("OrigPlotID1", "MeasureYear"), isMPB = hasBeetle)
-  }
 
   # potentialy users want to remove all insect-disturbed trees
   if (!is.null(codesToExclude)) {
@@ -149,12 +136,7 @@ dataPurification_SKPSP <- function(SADataRaw, plotHeaderRaw, measureHeaderRaw,
   treeData <- setkey(measureidtable, OrigPlotID1, MeasureYear)[setkey(treeData, OrigPlotID1, MeasureYear), nomatch = 0]
   treeData <- treeData[, .(MeasureID, OrigPlotID1, MeasureYear, TreeNumber, Species, DBH, Height)]
   headData <- setkey(measureidtable, OrigPlotID1)[setkey(headData, OrigPlotID1), nomatch = 0]
-  if (!is.null(insectFlags)) {
-    headData <- insectFlags[headData, on = c("OrigPlotID1", "MeasureYear")]
-  }
-  headData <- headData[, .SD, .SDcols = c("MeasureID", "OrigPlotID1", "MeasureYear", "Zone", "Easting",
-                                          "Northing", "PlotSize", "baseYear", "baseSA",
-                                          setdiff(names(insectFlags), c("OrigPlotID1", "MeasureYear")))]
+  headData <- headData[, .(MeasureID, OrigPlotID1, MeasureYear, Zone, Easting, Northing, PlotSize, baseYear, baseSA)]
   headData[, c("Longitude", "Latitude") := NA]
   setcolorder(headData, c("MeasureID", "OrigPlotID1", "MeasureYear", "Longitude", "Latitude", "Zone",
                           "Easting", "Northing", "PlotSize", "baseYear", "baseSA"))
